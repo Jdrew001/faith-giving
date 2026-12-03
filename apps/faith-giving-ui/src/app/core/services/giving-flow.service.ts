@@ -4,6 +4,7 @@ import { Injectable } from '@angular/core';
 export class GivingFlowService {
   view: 'sign-in' | 'giving' = 'sign-in';
   isGuest = false;
+  projectsMode = false;
   prefillPhone = '';
 
   showSignIn(): void {

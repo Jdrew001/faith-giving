@@ -60,6 +60,7 @@ describe('GivingComponent', () => {
         { label: 'General Offering', amount: 25 },
       ]),
       registerTitheOfferingChanges: jest.fn(),
+      stopWatchingGiftAmounts: jest.fn(),
       fetchPaymentMethods: jest
         .fn()
         .mockReturnValue(of({ success: true, data: [card] })),
@@ -152,6 +153,7 @@ describe('GivingComponent', () => {
     auth.isAuthenticated = true;
     auth.individual = donor;
     component.applyAuthenticatedIndividual(donor);
+    giving.giveTotal = 125;
     giving.activeIndex = 1;
     fixture.detectChanges();
     const radio = fixture.nativeElement.querySelector(

@@ -1,6 +1,11 @@
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 
 export class GiveFormValidator {
+    projectAmountRequired(gift: AbstractControl) {
+        const amount = Number(String(gift.get('amount')?.value ?? '').replace(/[$,]/g, ''));
+        return Number.isFinite(amount) && amount > 0 ? null : { projectAmountRequired: true };
+    }
+
     validateOffering(giveForm: AbstractControl) : {[key: string]: boolean} {
         const offeringControl = giveForm.get('amount');
         const offeringCat = giveForm.get('category');

@@ -72,11 +72,46 @@
 :host(.redesign) .other-offering {
   margin-top: 16px;
 }
+:host(.redesign) .project-gifts {
+  display: grid;
+  gap: 12px;
+}
+:host(.redesign) .project-gift {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, 0.45fr) 44px;
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--rounded-md);
+  background: var(--surface-container);
+}
+:host(.redesign) .project-field {
+  min-width: 0;
+}
+:host(.redesign) .project-field .field-label {
+  font-size: 13px;
+}
+:host(.redesign) .project-remove {
+  margin-top: 24px;
+}
+:host(.redesign) .project-add {
+  margin-top: 4px;
+}
+:host(.redesign) .project-status {
+  color: var(--on-surface-variant);
+}
 @media (max-width: 520px) {
   :host(.redesign) .offering-input-row {
     grid-template-columns: minmax(0, 1fr) 44px;
   }
   :host(.redesign) .offering-category {
+    grid-column: 1 / -1;
+  }
+  :host(.redesign) .project-gift {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  :host(.redesign) .project-field:first-child {
     grid-column: 1 / -1;
   }
 }

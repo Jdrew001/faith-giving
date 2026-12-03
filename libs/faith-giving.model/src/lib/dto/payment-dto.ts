@@ -2,6 +2,7 @@ export interface PaymentDTO {
     paymentMethodId: string;
     giveDetails: GiveDetails;
     savePaymentMethod?: boolean;
+    projects?: boolean;
 }
 
 export class GiveDetails {

@@ -22,10 +22,12 @@ export class AppComponent implements OnInit {
 
   ngOnInit(): void {
     const entry = new URLSearchParams(this.document.location?.search);
+    this.flow.projectsMode = entry.get('projects') === 'true';
+
     if (entry.get('guest') === 'true') {
       this.flow.continueAsGuest(entry.get('phone') ?? '');
     }
-    this.location.replaceState('/');
+    this.location.replaceState('/', this.flow.projectsMode ? 'projects=true' : '');
     this.appVersionService.initialize();
   }
 }

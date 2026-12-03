@@ -1,14 +1,15 @@
-import { ElementRef, EnvironmentInjector, Injectable } from '@angular/core';
+import { ElementRef, Injectable } from '@angular/core';
 import { BaseService } from '../../utils/base.service';
 import { HttpClient } from '@angular/common/http';
 import { Reference } from '../models/reference.model';
-import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { catchError, debounceTime, firstValueFrom, merge, of, Subscription, tap } from 'rxjs';
 import { GiveConstants } from '../giving.constants';
 import { GrowlService } from '../../core/growl.service';
 import { PaymentIntent, UserDetails } from '../models/giving.model';
 import { GivingFormService } from './giving-form.service';
 import { FormArray } from '@angular/forms';
 import { CookieService } from 'ngx-cookie-service';
+import { GivingFlowService } from '../../core/services/giving-flow.service';
 
 @Injectable()
 export class GivingService extends BaseService {
@@ -16,6 +17,10 @@ export class GivingService extends BaseService {
   private _categories: Reference[] = [];
   get categories() { return this._categories; }
   set categories(value) { this._categories = value; }
+  referenceStatus: 'loading' | 'ready' | 'error' = 'loading';
+  get projectsAvailable() {
+    return this.referenceStatus === 'ready' && this.categories.length > 0;
+  }
 
   private _paymentIntent: PaymentIntent;
   get paymentIntent() { return this._paymentIntent; }
@@ -32,14 +37,18 @@ export class GivingService extends BaseService {
   activeIndex = 0;
   formSubmitted = false;
   requestInit = false;
+  refreshingProjectTotal = false;
   giveTotal = 0;
+  private amountChanges?: Subscription;
+  private totalRequest?: Subscription;
   confirmationDetails: { total: number; date: Date; paymentMethod: string; items: { label: string; amount: number }[]; feeCovered: boolean; feeAmount: number } | null = null;
 
   constructor(
     private http: HttpClient,
     protected override growlService: GrowlService,
     private formService: GivingFormService,
-    private cookieService: CookieService
+    private cookieService: CookieService,
+    private flow: GivingFlowService
   ) {
     super(growlService);
   }
@@ -100,120 +109,127 @@ export class GivingService extends BaseService {
 
   async submitPayment(stripe, element: ElementRef, zipCode: string | number, savePaymentMethod?: boolean) {
     this.requestInit = true;
-    let paymentMethod = await this.createPaymentMethod(stripe, element, zipCode);
-    console.log('paymentMethod', paymentMethod);
-
-    if (!paymentMethod) {
+    const result = await this.createPaymentMethod(stripe, element, zipCode);
+    if (!result?.paymentMethod) {
       this.requestInit = false;
       this.growlService.showErrorMessage('There was a problem with your payment method. Please try again.');
       return;
     }
 
-    if (paymentMethod.error) {
-      this.requestInit = false;
-      this.growlService.showErrorMessage('There was a problem with your payment method. Please try again.');
-      return;
-    }
-
-    this.processPayment(paymentMethod, savePaymentMethod);
+    const { id, card } = result.paymentMethod;
+    const paymentLabel = card?.last4 ? `•••• ${card.last4}` : 'Card';
+    this.processPayment(id, savePaymentMethod, paymentLabel);
 
   }
 
   async submitPaymentWithSavedMethod(paymentMethodId: string, savePaymentMethod?: boolean, paymentLabel = 'Saved card') {
     this.requestInit = true;
-    this.processPaymentWithSavedMethod(paymentMethodId, savePaymentMethod, paymentLabel);
+    this.processPayment(paymentMethodId, savePaymentMethod, paymentLabel);
   }
 
-  getCategoryReferenceData() {
+  getCategoryReferenceData(projects = false) {
+    this.referenceStatus = 'loading';
+    this.categories = [];
     const url = this.getApiUrl(GiveConstants.GIVE_REFERENCE_PATH);
-    this.http.get(url)
-      .pipe(catchError((err) => this.handleError(err)))
-      .subscribe((data: Reference[]) => {
+    this.http.get<Reference[]>(url, {
+      params: projects ? { projects: 'true' } : {},
+    }).subscribe({
+      next: data => {
         this.categories = data;
+        this.referenceStatus = 'ready';
+        if (projects) this.updateRefDataState();
+      },
+      error: err => {
+        this.referenceStatus = 'error';
+        if (!projects) this.handleError(err);
+      },
     });
   }
 
   registerTitheOfferingChanges() {
-    let offerings$ = this.formService.offerings?.valueChanges;
-    let tithe$ = this.formService.tithe?.valueChanges;
-    let feeCovered$ = this.formService.feeCovered?.valueChanges;
-
-    tithe$.pipe(
-        debounceTime(800),
-        distinctUntilChanged()
-    ).subscribe(() => this.calculateTotal());
-
-    offerings$.pipe(
-        debounceTime(800),
-        distinctUntilChanged()
+    this.stopWatchingGiftAmounts();
+    this.amountChanges = merge(
+      this.formService.tithe.valueChanges,
+      this.formService.offerings.valueChanges.pipe(tap(() => this.updateRefDataState())),
+      this.formService.feeCovered.valueChanges
+    ).pipe(
+      tap(() => this.totalRequest?.unsubscribe()),
+      debounceTime(800)
     ).subscribe(() => {
+      if (!this.flow.projectsMode || (this.activeIndex === 0 && !this.refreshingProjectTotal)) {
         this.calculateTotal();
-        this.updateRefDataState();
+      }
     });
-
-    feeCovered$.pipe(
-        debounceTime(800),
-        distinctUntilChanged()
-    ).subscribe(() => this.calculateTotal());
   }
 
-  calculateTotal() {
-      const url = this.getApiUrl(GiveConstants.CALCULATE_TOTAL);
-      let convertedTithe = this.convertToNumber(this.formService.tithe.value);
-      let covertedOfferings = this.formService.offerings.value.map(o => ({ amount: this.convertToNumber(o.amount) }));
+  stopWatchingGiftAmounts() {
+    this.amountChanges?.unsubscribe();
+    this.totalRequest?.unsubscribe();
+  }
 
-      // Make sure to import 'HttpClient' if not already imported
-      this.http.post(url, { tithe: convertedTithe, offerings: covertedOfferings, feeCovered: this.formService.feeCovered.value })
-        .pipe(
-            switchMap((value: { success: boolean, data: number }) => {
-                if (value.success) {
-                    this.giveTotal = value.data;
-                } else {
-                    console.error("ERROR: Fetching the total from service!!!");
-                }
-                return []; // Return an empty observable to complete the chain
-            })
-        )
-        .subscribe();
+  private calculateTotal() {
+    this.totalRequest?.unsubscribe();
+    this.totalRequest = this.requestTotal().subscribe({
+      next: result => { if (result.success) this.giveTotal = Number(result.data); },
+      error: err => console.error(err),
+    });
+  }
+
+  async prepareProjectTotal(): Promise<boolean> {
+    if (this.refreshingProjectTotal) return false;
+    this.refreshingProjectTotal = true;
+    this.totalRequest?.unsubscribe();
+    try {
+      const result = await firstValueFrom(this.requestTotal());
+      const total = Number(result.data);
+      if (!result.success || !Number.isFinite(total) || total <= 0) {
+        this.growlService.showErrorMessage('We couldn’t calculate your gift total. Please try again.');
+        return false;
+      }
+      this.giveTotal = total;
+      return true;
+    } catch {
+      this.growlService.showErrorMessage('We couldn’t calculate your gift total. Please try again.');
+      return false;
+    } finally {
+      this.refreshingProjectTotal = false;
+    }
+  }
+
+  private requestTotal() {
+    const { tithe, offerings, feeCovered } = this.convertStringValueToNumber(this.formService.givingForm.getRawValue());
+    if (this.flow.projectsMode && !offerings.some(offering => offering.amount > 0)) {
+      return of({ success: true, data: 0 });
+    }
+    const url = this.getApiUrl(GiveConstants.CALCULATE_TOTAL);
+    return this.http.post<{ success: boolean; data: number | string }>(url, {
+      tithe,
+      offerings: offerings.map(({ amount }) => ({ amount })),
+      feeCovered,
+    });
   }
 
   updateRefDataState() {
     const selectedOfferingsArr = this.formService.offerings as FormArray;
     const selectedOfferings = selectedOfferingsArr.value as Array<{category: number}>;
     this.categories.forEach(category => {
-      category.disabled = false;
-
-      const isSelected = selectedOfferings.find(o => o.category === category.id);
-      if (isSelected && category.label !== 'Other') {
-        category.disabled = true;
-      }
+      const selected = selectedOfferings.some(offering => offering.category === category.id);
+      category.disabled = selected && (this.flow.projectsMode || category.label !== 'Other');
     });
 
     this.formService.givingForm.updateValueAndValidity();
   }
 
-  convertToNumber(value: string) {
-    return parseFloat(value.replace(/[$,]/g, ""));
+  convertToNumber(value: string | null) {
+    return parseFloat(value?.replace(/[$,]/g, '') || '0');
   }
 
-  private processPayment(paymentMethod: any, savePaymentMethod?: boolean) {
-    let body = this.generateBodyForPayment(paymentMethod, savePaymentMethod);
-    const paymentLabel = paymentMethod?.paymentMethod?.card?.last4 ? `•••• ${paymentMethod.paymentMethod.card.last4}` : 'Card';
-    const url = this.getApiUrl(GiveConstants.GIVE_PAYMENT_PATH);
-    this.http.post(url, body, { observe: 'response', withCredentials: true })
-      .pipe(catchError((err) => {this.requestInit = false; return this.handleError(err)}))
-      .subscribe((response: any) => {
-        this.fetchIndividual();
-        this.requestInit = false;
-        this.handlePaymentSuccess(response?.body, paymentLabel);
-      });
-  }
-
-  private processPaymentWithSavedMethod(paymentMethodId: string, savePaymentMethod?: boolean, paymentLabel = 'Saved card') {
-    let body = {
-      paymentMethodId: paymentMethodId,
+  private processPayment(paymentMethodId: string, savePaymentMethod: boolean | undefined, paymentLabel: string) {
+    const body = {
+      paymentMethodId,
       giveDetails: this.convertStringValueToNumber(this.formService.givingForm.getRawValue()),
-      savePaymentMethod: savePaymentMethod
+      savePaymentMethod,
+      ...(this.flow.projectsMode ? { projects: true } : {}),
     };
     const url = this.getApiUrl(GiveConstants.GIVE_PAYMENT_PATH);
     this.http.post(url, body, { observe: 'response', withCredentials: true })
@@ -240,16 +256,8 @@ export class GivingService extends BaseService {
     }
   }
 
-  private generateBodyForPayment(paymentMethod: any, savePaymentMethod?: boolean) {
-    return {
-      paymentMethodId: paymentMethod['paymentMethod']['id'],
-      giveDetails: this.convertStringValueToNumber(this.formService.givingForm.getRawValue()),
-      savePaymentMethod: savePaymentMethod
-    }
-  }
-
   private convertStringValueToNumber(rawValue) {
-    let convertedTithe = this.convertToNumber(rawValue.tithe);
+    let convertedTithe = this.flow.projectsMode ? 0 : this.convertToNumber(rawValue.tithe);
     let convertedOfferings = rawValue.offerings.map(val => {
       return {
         ...val,
@@ -274,6 +282,10 @@ export class GivingService extends BaseService {
     giveDetails.offerings?.forEach(offering => {
       if (offering.amount <= 0) return;
       const category = this.categories.find(item => item.id === offering.category);
+      if (this.flow.projectsMode) {
+        items.push({ label: category?.label || 'Project', amount: offering.amount });
+        return;
+      }
       const categoryLabel = category?.label || 'Offering';
       const label = categoryLabel === 'Other' && offering.other ? `Offering - ${offering.other}` : `Offering - ${categoryLabel}`;
       items.push({ label, amount: offering.amount });
@@ -301,7 +313,8 @@ export class GivingService extends BaseService {
         feeCovered: giveDetails.feeCovered,
         feeAmount: giveDetails.feeCovered ? +(this.giveTotal - subtotal).toFixed(2) : 0
       };
-      this.formService.createGivingForm();
+      this.formService.createGivingForm(this.flow.projectsMode);
+      if (this.flow.projectsMode) this.updateRefDataState();
       this.formService.givingForm.markAsPristine();
       this.formSubmitted = false;
       this.activeIndex = 2;

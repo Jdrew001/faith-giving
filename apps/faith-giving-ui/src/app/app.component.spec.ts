@@ -43,10 +43,23 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const flow = TestBed.inject(GivingFlowService);
-    expect(location.replaceState).toHaveBeenCalledWith('/');
+    expect(location.replaceState).toHaveBeenCalledWith('/', '');
     expect(flow.view).toBe('giving');
     expect(flow.isGuest).toBe(true);
     expect(flow.prefillPhone).toBe('5555550100');
+  });
+
+  it('keeps the project link after consuming the guest entry parameters', () => {
+    window.history.replaceState(null, '', '/give/?projects=true&guest=true&phone=5555550100');
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const flow = TestBed.inject(GivingFlowService);
+    expect(location.replaceState).toHaveBeenCalledWith('/', 'projects=true');
+    expect(flow.projectsMode).toBe(true);
+    expect(flow.prefillPhone).toBe('5555550100');
+    flow.showSignIn();
+    flow.showGiving();
+    expect(flow.projectsMode).toBe(true);
   });
 
   it('initializes version checks on startup', () => {

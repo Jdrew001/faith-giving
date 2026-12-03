@@ -7,7 +7,7 @@
     <div
       class="card-container"
       [attr.aria-hidden]="requestInit ? 'true' : null"
-      [attr.inert]="requestInit ? '' : null"
+      [attr.inert]="requestInit || giveService.refreshingProjectTotal ? '' : null"
     >
       <ng-container *ngSwitchCase="0">
         <header class="giving-header" [class.returning-header]="!isGuest">
@@ -45,13 +45,16 @@
         </ng-container>
 
         <section aria-labelledby="gift-details-heading">
-          <h2 id="gift-details-heading" class="section-title">Gift Details</h2>
+          <h2 id="gift-details-heading" class="section-title">
+            {{ flow.projectsMode ? 'Projects to give to' : 'Gift Details' }}
+          </h2>
           <faith-giving-giving-details
             [formSubmitted]="formSubmitted"
+            [projectsMode]="flow.projectsMode"
           ></faith-giving-giving-details>
         </section>
 
-        <div class="fee-container">
+        <div class="fee-container" *ngIf="!flow.projectsMode || giveService.projectsAvailable">
           <p-checkbox
             inputId="cover-fee"
             [binary]="true"
@@ -62,7 +65,7 @@
             <span class="fee-note">(2.2% + $0.30)</span>
           </label>
         </div>
-        <div class="giving-total-row" aria-live="polite" aria-atomic="true">
+        <div class="giving-total-row" *ngIf="!flow.projectsMode || giveService.projectsAvailable" aria-live="polite" aria-atomic="true">
           <span class="total-label">Giving Total</span>
           <strong class="total-amount">{{ giveTotal | currency }}</strong>
         </div>
@@ -70,7 +73,7 @@
           (click)="payWithStripe()"
           class="pay-button"
           type="button"
-          [disabled]="requestInit"
+          [disabled]="requestInit || giveService.refreshingProjectTotal || (flow.projectsMode && !giveService.projectsAvailable)"
         >
           Continue to payment
           <i class="pi pi-arrow-right" aria-hidden="true"></i>

@@ -22,6 +22,9 @@ async function givingSmoke(page) {
     sessionChecks: 0,
     unexpected: [],
     pageErrors: [],
+    projectReferences: [],
+    projectReferenceError: false,
+    payments: [],
   };
   page.on('pageerror', (error) => state.pageErrors.push(error.message));
 
@@ -44,7 +47,8 @@ async function givingSmoke(page) {
       body: JSON.stringify(body),
     });
   }
-  function mockApi(route, path) {
+  function mockApi(route, url) {
+    const path = url.pathname;
     if (path.endsWith('/individualBySession')) {
       state.sessionChecks++;
       return json(route, { success: true, data: state.session });
@@ -77,22 +81,29 @@ async function givingSmoke(page) {
             : [],
       });
     if (path.endsWith('/submitPayment')) {
+      state.payments.push(route.request().postDataJSON());
       return new Promise((resolve) => setTimeout(resolve, 1500)).then(() =>
         json(route, { success: true })
       );
     }
-    if (path.endsWith('/reference'))
+    if (path.endsWith('/reference')) {
+      if (url.searchParams.get('projects') === 'true') {
+        if (state.projectReferenceError) {
+          return route.fulfill({ status: 503, headers: { 'Access-Control-Allow-Origin': new URL(base).origin } });
+        }
+        return json(route, state.projectReferences);
+      }
       return json(route, [
         { id: 1, label: 'General Offering' },
         { id: 7, label: 'Other' },
       ]);
+    }
     if (path.endsWith('/calculateTotal')) {
       const body = route.request().postDataJSON();
+      const subtotal = body.tithe + body.offerings.reduce((sum, gift) => sum + gift.amount, 0);
       return json(route, {
         success: true,
-        data:
-          body.tithe +
-          body.offerings.reduce((sum, offering) => sum + offering.amount, 0),
+        data: (body.feeCovered ? subtotal * 1.022 + 0.30 : subtotal).toFixed(2),
       });
     }
     state.unexpected.push(path);
@@ -126,7 +137,7 @@ async function givingSmoke(page) {
       state.flagRequests.push(url.href);
       return route.abort();
     }
-    if (url.pathname.includes('/api/')) return mockApi(route, url.pathname);
+    if (url.pathname.includes('/api/')) return mockApi(route, url);
     if (url.hostname === 'js.stripe.com')
       return route.fulfill({
         status: 200,
@@ -137,14 +148,14 @@ async function givingSmoke(page) {
     return route.abort();
   });
 
-  function assertSingleUrl() {
+  function assertSingleUrl(query = '') {
     assert(
-      page.url() === base,
-      `Expected only ${base}; received ${page.url()}`
+      page.url() === base + query,
+      `Expected ${base + query}; received ${page.url()}`
     );
   }
 
-  async function signIn(donor) {
+  async function signIn(donor, query = '') {
     state.otpDonor = donor;
     await page.getByLabel('Phone Number').fill(donor.phone);
     await page.getByRole('button', { name: 'Send Code' }).click();
@@ -153,7 +164,7 @@ async function givingSmoke(page) {
     await page
       .getByRole('heading', { name: `Welcome back, ${donor.firstname}!` })
       .waitFor();
-    assertSingleUrl();
+    assertSingleUrl(query);
   }
   async function signOut() {
     const headerAction = page.getByRole('button', {
@@ -327,6 +338,52 @@ async function givingSmoke(page) {
     fullPage: true,
   });
   await page.setViewportSize({ width: 1280, height: 900 });
+  const projectQuery = '?projects=true';
+  await page.goto(`${base}${projectQuery}&guest=true`, { waitUntil: 'domcontentloaded' });
+  await page.getByText('No projects are available right now.').waitFor();
+  assertSingleUrl(projectQuery);
+  assert(await page.getByRole('button', { name: 'Continue to payment' }).isDisabled(), 'Empty project list enabled checkout');
+  assert(await page.getByLabel('Tithing', { exact: true }).count() === 0, 'Project giving rendered a tithe field');
+
+  state.projectReferenceError = true;
+  state.projectReferences = [{ id: 20, label: 'Food Pantry' }, { id: 21, label: 'Playground' }];
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await signIn(donorA, projectQuery);
+  await page.getByText('We couldn’t load the projects.').waitFor();
+  state.projectReferenceError = false;
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await page.getByRole('heading', { name: 'Projects to give to' }).waitFor();
+
+  const projectPickers = page.locator('.project-gift .p-dropdown');
+  await projectPickers.first().click();
+  await page.getByRole('option', { name: 'Food Pantry', exact: true }).click();
+  await page.locator('#project-amount-0').fill('25.00');
+  await page.getByRole('button', { name: 'Add another project' }).click();
+  await projectPickers.nth(1).click();
+  await page.getByRole('option', { name: 'Playground', exact: true }).click();
+  await page.locator('#project-amount-1').fill('10.00');
+  await page.locator('label[for="cover-fee"]').click();
+  await page.getByText('$36.07', { exact: true }).waitFor();
+  await page.screenshot({ path: 'output/playwright/projects-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 320, height: 844 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Project giving overflow at 320px');
+  await page.screenshot({ path: 'output/playwright/projects-mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
+  await page.getByRole('radio', { name: 'visa ending in 4242' }).waitFor();
+  await page.getByText('Food Pantry', { exact: true }).waitFor();
+  await page.getByText('Playground', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Give $36.07', exact: true }).click();
+  await page.getByRole('heading', { name: 'Thank you for your generosity!' }).waitFor();
+  await page.getByText('Playground', { exact: true }).waitFor();
+  const projectPayment = state.payments.at(-1);
+  assert(projectPayment.projects === true && projectPayment.giveDetails.tithe === 0, 'Project gift was not submitted in project mode');
+  assert(JSON.stringify(projectPayment.giveDetails.offerings.map(gift => [gift.category, gift.amount])) === '[[20,25],[21,10]]', 'Project allocations changed in checkout');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await projectPickers.first().waitFor();
+  assert(await projectPickers.count() === 1, 'Project form did not reset to one row');
+  assertSingleUrl(projectQuery);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   assert(
     state.unexpected.length === 0,
     `Unexpected API routes: ${JSON.stringify(state.unexpected)}`
@@ -358,6 +415,8 @@ async function givingSmoke(page) {
       'invalid guest submission stays in giving',
       'authenticated session restoration',
       'primary card-details navigation',
+      'project link survives reload and sign-in, and gives clear empty and retry states',
+      'two project gifts, covered fees, saved card checkout and confirmation at mobile width',
       'mock saved-card processing and receipt',
       'primary theme persists after logout and account switching',
       'responsive primary guest flow at 320, 390, 768, 1280 pixels',

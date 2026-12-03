@@ -1,4 +1,71 @@
 <ng-container [formGroup]="givingForm">
+  <ng-container *ngIf="projectsMode; else standardGiving">
+    <ng-container *ngIf="givingService.projectsAvailable; else projectListStatus">
+      <div class="project-gifts" formArrayName="offerings">
+        <div class="project-gift" *ngFor="let form of offerings.controls; let i = index" [formGroupName]="i">
+          <div class="project-field">
+            <label class="field-label" [id]="'project-label-' + i" [for]="'project-choice-' + i">Project</label>
+            <p-dropdown
+              [inputId]="'project-choice-' + i"
+              [ariaLabelledBy]="'project-label-' + i"
+              styleClass="dropdown"
+              formControlName="category"
+              [options]="categories"
+              optionValue="id"
+              optionLabel="label"
+              placeholder="Select a project"
+              appendTo="body"
+            ></p-dropdown>
+            <p class="error" *ngIf="formSubmitted && form.get('category').invalid">Select a project.</p>
+          </div>
+          <div class="project-field">
+            <label class="field-label" [for]="'project-amount-' + i">Gift amount</label>
+            <input
+              [id]="'project-amount-' + i"
+              currencyMask
+              type="text"
+              inputmode="decimal"
+              class="form-control"
+              formControlName="amount"
+              placeholder="$0.00"
+              [attr.aria-invalid]="formSubmitted && form.hasError('projectAmountRequired')"
+            />
+            <p class="error" *ngIf="formSubmitted && form.hasError('projectAmountRequired')">Enter a gift amount greater than $0.</p>
+          </div>
+          <button
+            class="remove-offering project-remove"
+            type="button"
+            (click)="removeGift(i)"
+            [attr.aria-label]="'Remove project gift ' + (i + 1)"
+          >
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <button
+        *ngIf="offerings.length < categories.length"
+        class="add-offering-btn project-add"
+        type="button"
+        (click)="addProject()"
+      >
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        {{ offerings.length ? 'Add another project' : 'Add a project' }}
+      </button>
+      <p class="error" *ngIf="formSubmitted && offerings.length === 0">Add a project to continue.</p>
+    </ng-container>
+    <ng-template #projectListStatus>
+      <div class="project-status" [ngSwitch]="givingService.referenceStatus" role="status">
+        <p *ngSwitchCase="'loading'">Loading projects…</p>
+        <ng-container *ngSwitchCase="'error'">
+          <p>We couldn’t load the projects.</p>
+          <button type="button" class="add-offering-btn" (click)="givingService.getCategoryReferenceData(true)">Try again</button>
+        </ng-container>
+        <p *ngSwitchCase="'ready'">No projects are available right now.</p>
+      </div>
+    </ng-template>
+  </ng-container>
+
+  <ng-template #standardGiving>
   <div class="field-group">
     <label class="field-label" for="tithing">Tithing</label>
     <input
@@ -71,7 +138,7 @@
           <button
             class="remove-offering"
             type="button"
-            (click)="deleteOffering(i)"
+            (click)="removeGift(i)"
             [attr.aria-label]="'Remove offering ' + (i + 1)"
           >
             <i class="pi pi-times" aria-hidden="true"></i>
@@ -118,4 +185,5 @@
       <i class="pi pi-plus-circle" aria-hidden="true"></i> Add Offering
     </button>
   </div>
+  </ng-template>
 </ng-container>

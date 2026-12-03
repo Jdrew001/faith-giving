@@ -12,6 +12,7 @@ export class GivingDetailsComponent {
   @HostBinding('class.redesign') readonly primaryTheme = true;
 
   @Input() formSubmitted: boolean;
+  @Input() projectsMode = false;
 
   get givingForm() {
     return this.formService.givingForm;
@@ -26,14 +27,18 @@ export class GivingDetailsComponent {
 
   constructor(
     private formService: GivingFormService,
-    private givingService: GivingService
+    readonly givingService: GivingService
   ) {}
 
   addOffering() {
     this.offerings.push(this.formService.addOfferingToArray());
   }
 
-  deleteOffering(index: number) {
+  addProject() {
+    this.offerings.push(this.formService.createProjectGift());
+  }
+
+  removeGift(index: number) {
     this.formService.deleteFromArray(index);
   }
 

@@ -96,15 +96,16 @@ export class GivingComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.stripe = Stripe(this.stripeKey);
-    this.formService.createGivingForm();
+    this.formService.createGivingForm(this.flow.projectsMode);
     this.giveService.activeIndex = 0;
     this.giveService.formSubmitted = false;
     this.giveService.confirmationDetails = null;
+    this.giveService.giveTotal = 0;
     this.giveService.individualInfo = this.authService.individual;
     this._modalSub = this.profileModalService.open$.subscribe(() => {
       this.showProfileModal = true;
     });
-    this.giveService.getCategoryReferenceData();
+    this.giveService.getCategoryReferenceData(this.flow.projectsMode);
     this.giveService.registerTitheOfferingChanges();
 
     if (this.isAuthenticated) {
@@ -147,9 +148,14 @@ export class GivingComponent implements OnInit, OnDestroy {
     this.fetchSavedPaymentMethods();
   }
 
-  payWithStripe() {
+  async payWithStripe() {
+    if (this.flow.projectsMode && !this.giveService.projectsAvailable) return;
     this.giveService.formSubmitted = true;
     if (this.givingForm.invalid) {
+      if (this.flow.projectsMode) {
+        this.growlService.showErrorMessage('Check the highlighted fields to continue.');
+        return;
+      }
       const invalidFields = Object.keys(this.givingForm.controls).filter(
         (key) => this.givingForm.controls[key].invalid
       );
@@ -163,6 +169,7 @@ export class GivingComponent implements OnInit, OnDestroy {
     if (this.isAuthenticated) {
       this.fetchSavedPaymentMethods();
     }
+    if (this.flow.projectsMode && !(await this.giveService.prepareProjectTotal())) return;
     this.giveService.formSubmitted = false;
     this.giveService.activeIndex = 1;
   }
@@ -211,7 +218,10 @@ export class GivingComponent implements OnInit, OnDestroy {
 
   clearFields() {
     this.formService.givingForm.markAsPristine();
-    if (this.giveService.userEdit) {
+    if (this.flow.projectsMode) {
+      this.formService.resetProjectGift(this.giveService.userEdit);
+      this.giveService.giveTotal = 0;
+    } else if (this.giveService.userEdit) {
       this.formService.givingForm.reset();
     } else {
       this.formService.tithe.setValue('$0.00');
@@ -304,5 +314,6 @@ export class GivingComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this._modalSub?.unsubscribe();
+    this.giveService.stopWatchingGiftAmounts();
   }
 }

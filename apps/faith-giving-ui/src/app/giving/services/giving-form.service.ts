@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { FormGroup, FormBuilder, FormArray, Validators } from '@angular/forms';
+import { FormGroup, FormBuilder, FormArray, ValidatorFn, Validators } from '@angular/forms';
 import { GiveFormValidator } from '../validators/give-validator';
 import { UserDetails } from '../models/giving.model';
 
@@ -51,24 +51,46 @@ export class GivingFormService {
     this.phone.updateValueAndValidity();
   }
 
-  createGivingForm() {
+  createGivingForm(projects = false) {
     this.givingForm = new FormGroup({
       email: this.fb.control('', [Validators.required, Validators.email]),
       firstName: this.fb.control('', [Validators.required]),
       lastName: this.fb.control('', [Validators.required]),
       phone: this.fb.control('', [Validators.required]),
       tithe: this.fb.control('$0.00'),
-      offerings: this.fb.array([]),
+      offerings: this.fb.array(projects ? [this.createProjectGift()] : []),
       feeCovered: this.fb.control(false)
     }, [this.giveValidator.oneRequired]);
   }
 
   addOfferingToArray() {
+    return this.createGiftRow([
+      this.giveValidator.offeringRequired,
+      this.giveValidator.validateOffering,
+      this.giveValidator.validateOfferingOther,
+    ]);
+  }
+
+  createProjectGift() {
+    return this.createGiftRow([this.giveValidator.projectAmountRequired]);
+  }
+
+  resetProjectGift(resetDonorDetails: boolean) {
+    if (resetDonorDetails) this.givingForm.reset({}, { emitEvent: false });
+    this.tithe.setValue('$0.00', { emitEvent: false });
+    this.feeCovered.setValue(false, { emitEvent: false });
+    this.offerings.clear({ emitEvent: false });
+    this.offerings.push(this.createProjectGift());
+    this.givingForm.markAsPristine();
+    this.givingForm.markAsUntouched();
+  }
+
+  private createGiftRow(validators: ValidatorFn[]) {
     return new FormGroup({
       amount: this.fb.control('$0.00'),
       category: this.fb.control(null, [Validators.required]),
       other: this.fb.control('')
-    }, [this.giveValidator.offeringRequired, this.giveValidator.validateOffering, this.giveValidator.validateOfferingOther]);
+    }, validators);
   }
 
   deleteFromArray(index: number) {

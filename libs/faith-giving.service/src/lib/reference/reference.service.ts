@@ -20,4 +20,15 @@ export class ReferenceService {
         }
         return offeringTypes.sort((a, b) => a.id - b.id);
     }
+
+    async findForGiving(projects: boolean) {
+        const funds = await this.findAll();
+        return funds
+            .filter(projects ? isAvailableProject : fund => !fund.isProject)
+            .map(({ id, label, disabled, activeInd }) => ({ id, label, disabled, activeInd }));
+    }
+}
+
+export function isAvailableProject(fund: OfferingType): boolean {
+    return fund.isProject && fund.activeInd === 'A' && !fund.disabled;
 }

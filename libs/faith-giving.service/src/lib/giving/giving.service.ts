@@ -7,7 +7,7 @@ import * as Sentry from '@sentry/node';
 import { AppConstants } from '../app.constants';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ReferenceService } from '../reference/reference.service';
+import { isAvailableProject, ReferenceService } from '../reference/reference.service';
 import { UserService } from '../user/user.service';
 import { EmailConstant } from '../email/email.constant';
 import { IndividualService } from '../individual/individual.service';
@@ -32,6 +32,7 @@ export class GivingService {
   ) {}
 
   async submitPayment(body: PaymentDTO) {
+      const funds = await this.validateGivingFunds(body);
       let payment;
       let givingEntity = this.givingMapper.mapGivingToEntity(body.giveDetails);
       let total = this.getTotal(givingEntity.tithe, givingEntity.offerings, givingEntity.feeCovered);
@@ -118,9 +119,39 @@ export class GivingService {
           Logger.log(`Payment method not saved - payment.payment_method: ${!!payment.payment_method}, uploadResult.individual: ${!!savedGiving.individual}`);
       }
 
-      this.communicateGivingSuccess(givingEntity, body, total);
+      this.communicateGivingSuccess(givingEntity, body, total, funds);
 
       return uploadResult;
+  }
+
+  private async validateGivingFunds({ projects, giveDetails }: PaymentDTO): Promise<OfferingType[]> {
+    if (projects !== undefined && typeof projects !== 'boolean') {
+      throw new BadRequestException('Invalid giving mode.');
+    }
+
+    if (!giveDetails || !Array.isArray(giveDetails.offerings)) {
+      throw new BadRequestException('Gift details are required.');
+    }
+
+    const { tithe, offerings } = giveDetails;
+    if (projects && (tithe !== 0 || offerings.length === 0)) {
+      throw new BadRequestException('Select at least one project and enter a gift amount.');
+    }
+    if (!offerings.length) return [];
+
+    const funds = await this.referenceService.findAll();
+    if (projects) {
+      const availableIds = new Set(funds.filter(isAvailableProject).map(fund => fund.id));
+      const valid = offerings.every(gift => gift && availableIds.has(gift.category)
+        && Number.isFinite(gift.amount) && gift.amount > 0
+        && Number(gift.amount.toFixed(2)) === gift.amount);
+      if (!valid) {
+        throw new BadRequestException('Choose an available project and enter a valid gift amount for each project.');
+      }
+    } else if (funds.some(fund => fund.isProject && offerings.some(gift => Number(gift.category) === fund.id))) {
+      throw new BadRequestException('Use the project giving link to give to a project.');
+    }
+    return funds;
   }
 
   async saveGivingInformation(giving: Giving) {
@@ -188,8 +219,9 @@ private async generateGivingReport(data: Giving, refData: Array<OfferingType>, t
   private remapOfferings(refData: OfferingType[], offerings: Offering[]) {
     let remappedOfferings: Array<any> = [];
     offerings.forEach(item => {
-        let label = refData.find(o => o.id == item.type)?.label;
-        let name = label == 'Other' ? `${label} - ${item.other}` : `${label}`;
+        const fund = refData.find(o => o.id == item.type);
+        const label = fund?.label;
+        const name = label === 'Other' && !fund.isProject ? `${label} - ${item.other}` : `${label}`;
 
         remappedOfferings.push({label: name, amount: (item.amount).toFixed(2)});
     });
@@ -197,8 +229,7 @@ private async generateGivingReport(data: Giving, refData: Array<OfferingType>, t
     return remappedOfferings;
   }
 
-  private async communicateGivingSuccess(givingEntity: Giving, body: PaymentDTO, total: number) {
-    let refData = await this.referenceService.findAll();
+  private async communicateGivingSuccess(givingEntity: Giving, body: PaymentDTO, total: number, refData: OfferingType[]) {
     let GivingReportDto = await this.generateGivingReport(givingEntity, refData, total);
     let givingReceptDTO = await this.generateGivingRecept(givingEntity, refData, total);
     let admins = await this.userService.findAdmins();

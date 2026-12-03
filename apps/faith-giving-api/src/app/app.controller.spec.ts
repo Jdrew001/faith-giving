@@ -9,6 +9,7 @@ describe('AppController', () => {
   let appController: AppController;
   const admins = [{ id: 'admin-1' }];
   const references = [{ id: 'reference-1' }];
+  const findForGiving = jest.fn().mockResolvedValue(references);
   const version: AppVersionInfo = {
     service: 'faith-giving-api',
     version: '1.0.4',
@@ -37,7 +38,7 @@ describe('AppController', () => {
         {
           provide: ReferenceService,
           useValue: {
-            findAll: jest.fn().mockResolvedValue(references),
+            findForGiving,
           },
         },
       ],
@@ -52,6 +53,9 @@ describe('AppController', () => {
 
   it('returns reference data from the reference service', async () => {
     await expect(appController.getReferenceData()).resolves.toEqual(references);
+    expect(findForGiving).toHaveBeenLastCalledWith(false);
+    await expect(appController.getReferenceData('true')).resolves.toEqual(references);
+    expect(findForGiving).toHaveBeenLastCalledWith(true);
   });
 
   it('returns deployed API version metadata', () => {

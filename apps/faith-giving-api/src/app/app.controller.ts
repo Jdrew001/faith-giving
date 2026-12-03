@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 
 import { AppService } from './app.service';
 import { UserService, ReferenceService } from '@faith-giving/faith-giving.service';
@@ -21,8 +21,8 @@ export class AppController {
   }
 
   @Get("reference")
-  async getReferenceData() {
-    return await this.refService.findAll();
+  async getReferenceData(@Query('projects') projects?: string) {
+    return await this.refService.findForGiving(projects === 'true');
   }//a
 
   @Get('environment')

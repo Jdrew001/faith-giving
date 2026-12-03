@@ -14,4 +14,7 @@ export class OfferingType {
 
     @Column()
     activeInd: string;
+
+    @Column({ name: 'is_project', type: 'boolean', default: false })
+    isProject: boolean;
 }
