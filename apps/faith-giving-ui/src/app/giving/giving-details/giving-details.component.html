@@ -2,21 +2,37 @@
   <ng-container *ngIf="projectsMode; else standardGiving">
     <ng-container *ngIf="givingService.projectsAvailable; else projectListStatus">
       <div class="project-gifts" formArrayName="offerings">
-        <div class="project-gift" *ngFor="let form of offerings.controls; let i = index" [formGroupName]="i">
+        <div
+          class="project-gift"
+          *ngFor="let form of offerings.controls; let i = index; let first = first"
+          [class.project-gift-locked]="first && givingService.linkedProject"
+          [formGroupName]="i"
+        >
           <div class="project-field">
             <label class="field-label" [id]="'project-label-' + i" [for]="'project-choice-' + i">Project</label>
-            <p-dropdown
-              [inputId]="'project-choice-' + i"
-              [ariaLabelledBy]="'project-label-' + i"
-              styleClass="dropdown"
-              formControlName="category"
-              [options]="categories"
-              optionValue="id"
-              optionLabel="label"
-              placeholder="Select a project"
-              appendTo="body"
-            ></p-dropdown>
-            <p class="error" *ngIf="formSubmitted && form.get('category').invalid">Select a project.</p>
+            <input
+              *ngIf="first && givingService.linkedProject as project; else chooseProject"
+              [id]="'project-choice-' + i"
+              class="form-control"
+              type="text"
+              [value]="project.label"
+              readonly
+              tabindex="-1"
+            />
+            <ng-template #chooseProject>
+              <p-dropdown
+                [inputId]="'project-choice-' + i"
+                [ariaLabelledBy]="'project-label-' + i"
+                styleClass="dropdown"
+                formControlName="category"
+                [options]="categories"
+                optionValue="id"
+                optionLabel="label"
+                placeholder="Select a project"
+                appendTo="body"
+              ></p-dropdown>
+              <p class="error" *ngIf="formSubmitted && form.get('category').invalid">Select a project.</p>
+            </ng-template>
           </div>
           <div class="project-field">
             <label class="field-label" [for]="'project-amount-' + i">Gift amount</label>
@@ -33,6 +49,7 @@
             <p class="error" *ngIf="formSubmitted && form.hasError('projectAmountRequired')">Enter a gift amount greater than $0.</p>
           </div>
           <button
+            *ngIf="!first || !givingService.linkedProject"
             class="remove-offering project-remove"
             type="button"
             (click)="removeGift(i)"

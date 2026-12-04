@@ -51,14 +51,14 @@ export class GivingFormService {
     this.phone.updateValueAndValidity();
   }
 
-  createGivingForm(projects = false) {
+  createGivingForm(projects = false, projectId: number | null = null) {
     this.givingForm = new FormGroup({
       email: this.fb.control('', [Validators.required, Validators.email]),
       firstName: this.fb.control('', [Validators.required]),
       lastName: this.fb.control('', [Validators.required]),
       phone: this.fb.control('', [Validators.required]),
       tithe: this.fb.control('$0.00'),
-      offerings: this.fb.array(projects ? [this.createProjectGift()] : []),
+      offerings: this.fb.array(projects ? [this.createProjectGift(projectId)] : []),
       feeCovered: this.fb.control(false)
     }, [this.giveValidator.oneRequired]);
   }
@@ -71,24 +71,24 @@ export class GivingFormService {
     ]);
   }
 
-  createProjectGift() {
-    return this.createGiftRow([this.giveValidator.projectAmountRequired]);
+  createProjectGift(projectId: number | null = null) {
+    return this.createGiftRow([this.giveValidator.projectAmountRequired], projectId);
   }
 
-  resetProjectGift(resetDonorDetails: boolean) {
+  resetProjectGift(resetDonorDetails: boolean, projectId: number | null = null) {
     if (resetDonorDetails) this.givingForm.reset({}, { emitEvent: false });
     this.tithe.setValue('$0.00', { emitEvent: false });
     this.feeCovered.setValue(false, { emitEvent: false });
     this.offerings.clear({ emitEvent: false });
-    this.offerings.push(this.createProjectGift());
+    this.offerings.push(this.createProjectGift(projectId));
     this.givingForm.markAsPristine();
     this.givingForm.markAsUntouched();
   }
 
-  private createGiftRow(validators: ValidatorFn[]) {
+  private createGiftRow(validators: ValidatorFn[], category: number | null = null) {
     return new FormGroup({
       amount: this.fb.control('$0.00'),
-      category: this.fb.control(null, [Validators.required]),
+      category: this.fb.control(category, [Validators.required]),
       other: this.fb.control('')
     }, validators);
   }

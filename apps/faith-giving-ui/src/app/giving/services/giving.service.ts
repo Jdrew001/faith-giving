@@ -21,6 +21,11 @@ export class GivingService extends BaseService {
   get projectsAvailable() {
     return this.referenceStatus === 'ready' && this.categories.length > 0;
   }
+  get linkedProject() {
+    const projectId = this.flow.prefillProjectId;
+    if (!this.flow.projectsMode || !projectId) return undefined;
+    return this.categories.find(({ id }) => String(id) === projectId);
+  }
 
   private _paymentIntent: PaymentIntent;
   get paymentIntent() { return this._paymentIntent; }
@@ -150,14 +155,9 @@ export class GivingService extends BaseService {
   }
 
   private prefillProject() {
-    const projectId = this.flow.prefillProjectId;
-    if (!projectId) return;
-
-    const category = this.formService.offerings.at(0)?.get('category');
-    if (!category || category.value != null) return;
-
-    const project = this.categories.find(({ id }) => String(id) === projectId);
-    if (project) category.setValue(project.id, { emitEvent: false });
+    const project = this.linkedProject;
+    if (!project) return;
+    this.formService.offerings.at(0)?.get('category')?.setValue(project.id, { emitEvent: false });
   }
 
   registerTitheOfferingChanges() {
@@ -327,7 +327,7 @@ export class GivingService extends BaseService {
         feeCovered: giveDetails.feeCovered,
         feeAmount: giveDetails.feeCovered ? +(this.giveTotal - subtotal).toFixed(2) : 0
       };
-      this.formService.createGivingForm(this.flow.projectsMode);
+      this.formService.createGivingForm(this.flow.projectsMode, this.linkedProject?.id);
       if (this.flow.projectsMode) this.updateRefDataState();
       this.formService.givingForm.markAsPristine();
       this.formSubmitted = false;

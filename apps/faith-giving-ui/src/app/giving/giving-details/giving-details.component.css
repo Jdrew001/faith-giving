@@ -86,6 +86,9 @@
   border-radius: var(--rounded-md);
   background: var(--surface-container);
 }
+:host(.redesign) .project-gift-locked {
+  grid-template-columns: minmax(0, 1fr) minmax(92px, 0.45fr);
+}
 :host(.redesign) .project-field {
   min-width: 0;
 }
@@ -110,6 +113,9 @@
   }
   :host(.redesign) .project-gift {
     grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  :host(.redesign) .project-gift-locked {
+    grid-template-columns: minmax(0, 1fr);
   }
   :host(.redesign) .project-field:first-child {
     grid-column: 1 / -1;

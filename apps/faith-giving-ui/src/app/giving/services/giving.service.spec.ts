@@ -52,8 +52,14 @@ describe('GivingService', () => {
     http.verify();
   });
 
-  it.each(['new', 'saved'])('submits the project allocations with a %s card', async card => {
-    TestBed.inject(GivingFlowService).projectsMode = true;
+  it.each([
+    ['new', null],
+    ['saved', null],
+    ['new', '20'],
+  ])('submits project allocations with a %s card and linked project %s', async (card, projectId) => {
+    const flow = TestBed.inject(GivingFlowService);
+    flow.projectsMode = true;
+    flow.prefillProjectId = projectId;
     const form = TestBed.inject(GivingFormService);
     const http = TestBed.inject(HttpTestingController);
     form.createGivingForm(true);
@@ -78,7 +84,10 @@ describe('GivingService', () => {
     http.expectOne(request => request.url.endsWith('/individualBySession')).flush({ success: true, data: null });
     expect(service.confirmationDetails?.items).toEqual([{ label: 'Food Pantry', amount: 25 }]);
     expect(form.offerings.length).toBe(1);
-    expect(form.offerings.at(0).get('category').value).toBeNull();
+    expect(form.offerings.at(0).value).toMatchObject({
+      category: projectId ? 20 : null,
+      amount: '$0.00',
+    });
     service.stopWatchingGiftAmounts();
     http.verify();
   });

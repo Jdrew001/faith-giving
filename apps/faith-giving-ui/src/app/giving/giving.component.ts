@@ -219,7 +219,7 @@ export class GivingComponent implements OnInit, OnDestroy {
   clearFields() {
     this.formService.givingForm.markAsPristine();
     if (this.flow.projectsMode) {
-      this.formService.resetProjectGift(this.giveService.userEdit);
+      this.formService.resetProjectGift(this.giveService.userEdit, this.giveService.linkedProject?.id);
       this.giveService.giveTotal = 0;
     } else if (this.giveService.userEdit) {
       this.formService.givingForm.reset();
