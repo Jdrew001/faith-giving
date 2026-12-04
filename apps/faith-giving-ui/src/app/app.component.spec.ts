@@ -38,7 +38,7 @@ describe('AppComponent', () => {
     window.history.replaceState(
       null,
       '',
-      '/give/give?guest=true&phone=5555550100'
+      '/give/give?guest=true&phone=5555550100&projectId=8'
     );
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
@@ -47,19 +47,22 @@ describe('AppComponent', () => {
     expect(flow.view).toBe('giving');
     expect(flow.isGuest).toBe(true);
     expect(flow.prefillPhone).toBe('5555550100');
+    expect(flow.prefillProjectId).toBeNull();
   });
 
-  it('keeps the project link after consuming the guest entry parameters', () => {
-    window.history.replaceState(null, '', '/give/?projects=true&guest=true&phone=5555550100');
+  it.each([null, '8'])('keeps the project link with projectId %s', projectId => {
+    const projectQuery = projectId ? `projects=true&projectId=${projectId}` : 'projects=true';
+    window.history.replaceState(null, '', `/give/?${projectQuery}&guest=true&phone=5555550100`);
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const flow = TestBed.inject(GivingFlowService);
-    expect(location.replaceState).toHaveBeenCalledWith('/', 'projects=true');
+    expect(location.replaceState).toHaveBeenCalledWith('/', projectQuery);
     expect(flow.projectsMode).toBe(true);
     expect(flow.prefillPhone).toBe('5555550100');
     flow.showSignIn();
     flow.showGiving();
     expect(flow.projectsMode).toBe(true);
+    expect(flow.prefillProjectId).toBe(projectId);
   });
 
   it('initializes version checks on startup', () => {

@@ -23,11 +23,18 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     const entry = new URLSearchParams(this.document.location?.search);
     this.flow.projectsMode = entry.get('projects') === 'true';
+    this.flow.prefillProjectId = this.flow.projectsMode ? entry.get('projectId') : null;
+
+    const query = new URLSearchParams();
+    if (this.flow.projectsMode) {
+      query.set('projects', 'true');
+      if (this.flow.prefillProjectId) query.set('projectId', this.flow.prefillProjectId);
+    }
 
     if (entry.get('guest') === 'true') {
       this.flow.continueAsGuest(entry.get('phone') ?? '');
     }
-    this.location.replaceState('/', this.flow.projectsMode ? 'projects=true' : '');
+    this.location.replaceState('/', query.toString());
     this.appVersionService.initialize();
   }
 }

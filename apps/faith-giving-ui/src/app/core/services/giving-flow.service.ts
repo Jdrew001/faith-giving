@@ -5,6 +5,7 @@ export class GivingFlowService {
   view: 'sign-in' | 'giving' = 'sign-in';
   isGuest = false;
   projectsMode = false;
+  prefillProjectId: string | null = null;
   prefillPhone = '';
 
   showSignIn(): void {

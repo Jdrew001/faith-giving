@@ -137,13 +137,27 @@ export class GivingService extends BaseService {
       next: data => {
         this.categories = data;
         this.referenceStatus = 'ready';
-        if (projects) this.updateRefDataState();
+        if (projects) {
+          this.prefillProject();
+          this.updateRefDataState();
+        }
       },
       error: err => {
         this.referenceStatus = 'error';
         if (!projects) this.handleError(err);
       },
     });
+  }
+
+  private prefillProject() {
+    const projectId = this.flow.prefillProjectId;
+    if (!projectId) return;
+
+    const category = this.formService.offerings.at(0)?.get('category');
+    if (!category || category.value != null) return;
+
+    const project = this.categories.find(({ id }) => String(id) === projectId);
+    if (project) category.setValue(project.id, { emitEvent: false });
   }
 
   registerTitheOfferingChanges() {

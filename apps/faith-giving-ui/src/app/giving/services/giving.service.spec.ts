@@ -28,6 +28,30 @@ describe('GivingService', () => {
     expect(service).toBeTruthy();
   });
 
+  it.each([
+    ['8', 8],
+    ['999', null],
+    [null, null],
+  ])('selects only a listed project for link ID %s', (projectId, expectedCategory) => {
+    const flow = TestBed.inject(GivingFlowService);
+    flow.projectsMode = true;
+    flow.prefillProjectId = projectId;
+    const form = TestBed.inject(GivingFormService);
+    const http = TestBed.inject(HttpTestingController);
+    form.createGivingForm(true);
+
+    service.getCategoryReferenceData(true);
+    const reference = http.expectOne(request => request.params.get('projects') === 'true');
+    const firstGift = form.offerings.at(0);
+    expect(firstGift.get('category').value).toBeNull();
+    reference.flush([{ id: 8, label: 'Guatemalan Church', activeInd: 'A', disabled: false }]);
+
+    expect(firstGift.get('category').value).toBe(expectedCategory);
+    expect(firstGift.get('amount').value).toBe('$0.00');
+    expect(service.categories[0].disabled).toBe(expectedCategory === 8);
+    http.verify();
+  });
+
   it.each(['new', 'saved'])('submits the project allocations with a %s card', async card => {
     TestBed.inject(GivingFlowService).projectsMode = true;
     const form = TestBed.inject(GivingFormService);
