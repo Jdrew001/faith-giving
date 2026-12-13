@@ -1,7 +1,6 @@
 import { DOCUMENT, Location } from '@angular/common';
 import { GivingFlowService } from './core/services/giving-flow.service';
 import { HostBinding, Component, Inject, OnInit } from '@angular/core';
-import { AppVersionService } from './core/services/app-version.service';
 
 @Component({
   selector: 'faith-giving-root',
@@ -16,8 +15,7 @@ export class AppComponent implements OnInit {
   constructor(
     public readonly flow: GivingFlowService,
     private readonly location: Location,
-    @Inject(DOCUMENT) private readonly document: Document,
-    private appVersionService: AppVersionService
+    @Inject(DOCUMENT) private readonly document: Document
   ) {}
 
   ngOnInit(): void {
@@ -33,8 +31,9 @@ export class AppComponent implements OnInit {
 
     if (entry.get('guest') === 'true') {
       this.flow.continueAsGuest(entry.get('phone') ?? '');
+    } else if (this.flow.projectsMode) {
+      this.flow.showGiving();
     }
     this.location.replaceState('/', query.toString());
-    this.appVersionService.initialize();
   }
 }

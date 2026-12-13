@@ -4,22 +4,16 @@ import { CommonModule, Location } from '@angular/common';
 import { GivingFlowService } from './core/services/giving-flow.service';
 
 import { AppComponent } from './app.component';
-import { AppVersionService } from './core/services/app-version.service';
 
 describe('AppComponent', () => {
-  const appVersionService = { initialize: jest.fn() };
   const location = { replaceState: jest.fn() };
 
   beforeEach(async () => {
-    appVersionService.initialize.mockClear();
     location.replaceState.mockClear();
     await TestBed.configureTestingModule({
       imports: [CommonModule],
       declarations: [AppComponent],
-      providers: [
-        { provide: AppVersionService, useValue: appVersionService },
-        { provide: Location, useValue: location },
-      ],
+      providers: [{ provide: Location, useValue: location }],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   });
@@ -50,25 +44,27 @@ describe('AppComponent', () => {
     expect(flow.prefillProjectId).toBeNull();
   });
 
-  it.each([null, '8'])('keeps the project link with projectId %s', projectId => {
+  it.each([null, '8'])('opens giving directly and keeps projectId %s', projectId => {
     const projectQuery = projectId ? `projects=true&projectId=${projectId}` : 'projects=true';
-    window.history.replaceState(null, '', `/give/?${projectQuery}&guest=true&phone=5555550100`);
+    window.history.replaceState(null, '', `/give/?${projectQuery}`);
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const flow = TestBed.inject(GivingFlowService);
     expect(location.replaceState).toHaveBeenCalledWith('/', projectQuery);
     expect(flow.projectsMode).toBe(true);
-    expect(flow.prefillPhone).toBe('5555550100');
+    expect(fixture.nativeElement.querySelector('faith-giving-giving')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('faith-giving-sign-in')).toBeNull();
     flow.showSignIn();
     flow.showGiving();
     expect(flow.projectsMode).toBe(true);
     expect(flow.prefillProjectId).toBe(projectId);
   });
 
-  it('initializes version checks on startup', () => {
+  it('shows sign-in for standard giving without a What’s New dialog', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
 
-    expect(appVersionService.initialize).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('faith-giving-sign-in')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-whats-new-dialog')).toBeNull();
   });
 });
