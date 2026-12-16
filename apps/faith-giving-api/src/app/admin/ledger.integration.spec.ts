@@ -308,6 +308,7 @@ integration('Admin ledger on PostgreSQL', () => {
     await gift(hannah, '2026-12-13', 200, 745, [0, 0, 125]);
     await gift(hannah, '2026-11-30', 200, 0);
     await gift(caleb, '2026-12-12', 0, 0, [0, 0, 175]);
+    const ledger = await (await get('donations', cookie)).json();
     await gift(null, '2026-12-20', 999, 0);
     const all = await read();
     expect(all).toMatchObject({
@@ -315,6 +316,18 @@ integration('Admin ledger on PostgreSQL', () => {
       giftCount: 11,
       totals: { tithe: 479000, offering: 130000, fee: 12843, paid: 621843 },
     });
+    expect(ledger).toMatchObject({ count: all.giftCount, totals: all.totals });
+    for (const donor of all.rows) {
+      const detail = await read('/' + donor.id);
+      expect(detail).toMatchObject(donor);
+      const gifts = ledger.rows.filter((row) => row.donor === donor.donor);
+      expect(gifts).toHaveLength(detail.giftCount);
+      for (const key of ['tithe', 'offering', 'paid', 'fee']) {
+        expect(detail.totals[key]).toBe(
+          gifts.reduce((sum, gift) => sum + gift[key], 0)
+        );
+      }
+    }
     expect(all.rows.map((r) => r.status)).toEqual([
       ...Array(4).fill('Recurring Tither'),
       'First-Time Donor',
@@ -373,6 +386,16 @@ integration('Admin ledger on PostgreSQL', () => {
       totals: { paid: 1785, fee: 35 },
     });
     expect(await read('/' + marcus)).toEqual(profile);
+    const zeroDonor = randomUUID();
+    await sql("INSERT INTO individual VALUES ($1,'Zero','Amount',NULL,NULL)", [
+      zeroDonor,
+    ]);
+    await gift(zeroDonor, '2026-10-03', 0, 0);
+    expect(await read('/' + zeroDonor)).toMatchObject({
+      tithePercent: 0,
+      offeringPercent: 0,
+      topFund: null,
+    });
     await sql('DELETE FROM individual WHERE id=$1', [marcus]);
     for (const key of [marcus, 'invalid', randomUUID()])
       expect((await get('donors/' + key, cookie)).status).toBe(404);
