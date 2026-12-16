@@ -1,4 +1,9 @@
-import type { LedgerPage, LedgerScope } from '@faith-giving/faith-giving.model';
+import type {
+  DonorDirectoryPage,
+  DonorProfile,
+  LedgerPage,
+  LedgerScope,
+} from '@faith-giving/faith-giving.model';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BaseConstants } from '../utils/base.constants';
@@ -10,6 +15,22 @@ export class AdminApi {
       ? BaseConstants.DEV_URL
       : BaseConstants.PROD_URL) + 'api/admin/';
   constructor(private http: HttpClient) {}
+
+  donors(search: string, page: number) {
+    return this.http.get<DonorDirectoryPage>(this.base + 'donors', {
+      params: { search, page },
+      withCredentials: true,
+    });
+  }
+
+  donor(id: string) {
+    return this.http.get<DonorProfile>(
+      this.base + 'donors/' + encodeURIComponent(id),
+      {
+        withCredentials: true,
+      }
+    );
+  }
 
   donations(scope: LedgerScope, page: number) {
     return this.http.get<LedgerPage>(this.base + 'donations', {

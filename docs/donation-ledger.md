@@ -62,6 +62,35 @@ These estimates were not independently reconciled against Stripe. The receipt ID
 is the internal giving UUID. The ledger covers saved gifts only. Exports contain
 donor data and should be handled as private records.
 
+## Donors directory
+
+Open **Donors** at `/give/admin/#/donors`. The directory and profile use the
+same admin grant, cookie and session limits as the ledger. No additional
+migration is required. The API serves `GET /api/admin/donors?search=&page=1`
+and `GET /api/admin/donors/:id` under the existing API base. Keep query
+strings and donor identifiers out of request logs and analytics.
+
+Each individual UUID with saved gifts has one row. Gifts without a matching
+individual remain in All Donations only. The checkout saves gifts after
+successful payment. There is no separate payment status history in these
+tables. The directory uses the ledger's confirmed and calculated amounts.
+
+Search by name, email, phone or fund. A fund match includes the donor's
+entire giving history in the totals. The cards cover every matching donor
+across all pages. Each page shows up to 50 donors in descending order of
+last gift, with ties ordered by UUID. Opening a profile and returning in
+the same session restores the search and page. Reloading drops this context.
+
+A single gift earns **First-Time Donor**. At least two gifts with a positive
+tithe earn **Recurring Tither**. All remaining donors are **Repeat Donor**.
+These labels describe recorded activity and do not indicate a subscription.
+
+The profile at `/give/admin/#/donors/:id` uses the same lifetime amounts.
+Average gift includes covered fees. Fee coverage is the share of gifts
+with the fee option selected. Distribution uses tithing plus offerings
+before fees. The top fund is the largest sum of offering allocations,
+with ties ordered by label and then fund ID.
+
 ## Local validation
 
 Use Node 20 at the repository root. The integration suite uses loopback PostgreSQL

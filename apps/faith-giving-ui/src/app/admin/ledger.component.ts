@@ -1,3 +1,4 @@
+import { displayPhone } from './donor-display';
 import {
   Component,
   EventEmitter,
@@ -27,7 +28,7 @@ import { AdminApi } from './admin-api.service';
 @Component({
   selector: 'faith-giving-ledger',
   templateUrl: './ledger.component.html',
-  styleUrls: ['./ledger.component.css'],
+  styleUrls: ['./report.css', './ledger.component.css'],
 })
 export class LedgerComponent implements OnInit, OnDestroy {
   @Output() authorized = new EventEmitter<void>();
@@ -132,12 +133,7 @@ export class LedgerComponent implements OnInit, OnDestroy {
     );
   }
 
-  displayPhone(value: string) {
-    const digits = value.replace(/\D/g, '');
-    return /^1?\d{10}$/.test(digits)
-      ? digits.slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3')
-      : value;
-  }
+  readonly displayPhone = displayPhone;
 
   ngOnDestroy() {
     this.subscriptions.unsubscribe();

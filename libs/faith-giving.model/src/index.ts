@@ -15,3 +15,4 @@ export * from './lib/dto/individual.dto';
 export * from './lib/entities/otp-code';
 
 export * from './ledger';
+export * from './donors';

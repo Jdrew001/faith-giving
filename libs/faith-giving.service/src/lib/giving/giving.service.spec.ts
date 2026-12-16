@@ -68,6 +68,15 @@ describe('GivingService', () => {
     service = module.get<GivingService>(GivingService);
   });
 
+  it.each(['canceled', 'requires_payment_method', 'requires_action', 'processing'])(
+    'keeps %s payments out of saved gifts and donor totals', async status => {
+      stripe.submitPayment.mockResolvedValueOnce({ status });
+      await expect(service.submitPayment(makePayment())).resolves.toBeNull();
+      expect(save).not.toHaveBeenCalled();
+      expect(sendEmailToTemplate).not.toHaveBeenCalled();
+    }
+  );
+
   it.each([true, false])('records projects and names them on receipts with savePaymentMethod=%s', async savePaymentMethod => {
     const payment = makePayment([gift(10, 25), gift(11, 10)]);
     payment.savePaymentMethod = savePaymentMethod;

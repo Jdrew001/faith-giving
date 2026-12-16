@@ -1,0 +1,60 @@
+<div class="heading">
+  <div>
+    <h1>Donations &amp; Offerings</h1>
+    <p>
+      {{
+        directory
+          ? 'Review donor activity and open a profile to see lifetime giving.'
+          : 'Review tithing, designated offerings and fee coverage across all recorded gifts.'
+      }}
+    </p>
+  </div>
+  <div class="actions">
+    <nav aria-label="Giving reports">
+      <a href="/give/admin/" [attr.aria-current]="!directory ? 'page' : null"
+        >All Donations</a
+      >
+      <a
+        href="/give/admin/#/donors"
+        [attr.aria-current]="directory ? 'page' : null"
+        >Donors
+        <span *ngIf="donorCount != null">{{ donorCount | number }}</span></a
+      >
+    </nav>
+    <ng-content></ng-content>
+  </div>
+</div>
+<p class="scope" *ngIf="directory">
+  Lifetime totals for all matching donors across all pages.
+</p>
+<dl class="summaries" *ngIf="totals as amounts">
+  <div>
+    <dt>
+      Total Donations
+      <span class="badge-count"
+        >{{ giftCount | number }} {{ giftCount === 1 ? 'gift' : 'gifts' }}</span
+      >
+    </dt>
+    <dd>{{ amounts.paid / 100 | currency }}</dd>
+  </div>
+  <div>
+    <dt>Total Tithing <span>General Fund</span></dt>
+    <dd>{{ amounts.tithe / 100 | currency }}</dd>
+  </div>
+  <div>
+    <dt>Total Offerings <span>Designated</span></dt>
+    <dd>{{ amounts.offering / 100 | currency }}</dd>
+  </div>
+  <div>
+    <dt>Fee Coverage Collected</dt>
+    <dd>{{ amounts.fee / 100 | currency }}</dd>
+  </div>
+</dl>
+<div class="summaries" *ngIf="!totals && !failed" aria-hidden="true">
+  <div *ngFor="let item of [1, 2, 3, 4]" class="placeholder-card"></div>
+</div>
+<p *ngIf="calculatedCount" class="notice">
+  {{ calculatedCount | number }}
+  {{ calculatedCount === 1 ? 'gift has' : 'gifts have' }} calculated totals.
+  Historical fee coverage uses 2.2% + $0.30 when selected.
+</p>
