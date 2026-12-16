@@ -1,7 +1,8 @@
 import { DataSource } from 'typeorm';
 import type { LedgerRow } from '@faith-giving/faith-giving.model';
 import { exportName, ledgerCsv } from './ledger-csv';
-import { historicalFee, LedgerService } from './ledger.service';
+import { historicalFee } from './gift-query';
+import { LedgerService } from './ledger.service';
 
 describe('Donation ledger', () => {
   const gift: LedgerRow = {
