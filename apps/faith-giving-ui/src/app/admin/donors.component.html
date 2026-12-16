@@ -136,3 +136,9 @@
     </ng-container>
   </section>
 </ng-container>
+<faith-giving-donor-profile
+  *ngIf="profileId !== undefined"
+  [id]="profileId"
+  (authorized)="authorized.emit()"
+  (expired)="expired.emit()"
+></faith-giving-donor-profile>

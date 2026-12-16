@@ -10,7 +10,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, EMPTY, of, Subject, switchMap, timer } from 'rxjs';
 import type { DonorDirectoryPage } from '@faith-giving/faith-giving.model';
 import { AdminApi } from './admin-api.service';
-import { displayPhone, initials } from './donor-display';
+import { displayPhone, initials, restoreScroll } from './donor-display';
 
 @Component({
   selector: 'faith-giving-donors',
@@ -58,7 +58,7 @@ export class DonorsComponent implements OnChanges, OnDestroy {
       if (back) {
         this.frame = requestAnimationFrame(() => {
           const link = document.getElementById('profile-' + back.id);
-          window.scrollTo(0, back.scroll);
+          restoreScroll(back.scroll);
           (link || document.getElementById('directory-search'))?.focus({
             preventScroll: !!link,
           });

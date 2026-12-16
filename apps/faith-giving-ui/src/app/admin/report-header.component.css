@@ -29,8 +29,6 @@ p {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 18px;
-}
-.summaries > div {
   padding: 24px 20px 18px;
   display: flex;
   flex-direction: column;
@@ -66,10 +64,6 @@ dd {
 .notice {
   margin: 0 0 16px;
   font-size: 13px;
-}
-section {
-  overflow: hidden;
-  border-radius: 20px;
 }
 
 .actions {

@@ -1,0 +1,109 @@
+<a class="back" href="/give/admin/#/donors"
+  ><i class="pi pi-arrow-left" aria-hidden="true"></i> Back to Donors</a
+>
+<p *ngIf="!error && !profile" role="status">Loading donor profile…</p>
+<p *ngIf="error === 'missing'" role="alert">
+  This donor is no longer available.
+</p>
+<p *ngIf="error === 'failed'" role="alert">
+  We couldn’t load this donor. <button (click)="load()">Try again</button>
+</p>
+<ng-container *ngIf="profile as donor">
+  <header>
+    <span class="avatar" aria-hidden="true">{{ initials(donor.donor) }}</span>
+    <div class="identity">
+      <div class="name">
+        <h1 #heading tabindex="-1">{{ donor.donor }}</h1>
+        <span class="badge-status">{{ donor.status }}</span>
+      </div>
+      <div class="contact">
+        <span *ngIf="donor.email"
+          ><i class="pi pi-envelope" aria-hidden="true"></i>
+          {{ donor.email }}</span
+        >
+        <span *ngIf="donor.phone"
+          ><i class="pi pi-phone" aria-hidden="true"></i>
+          {{ displayPhone(donor.phone) }}</span
+        >
+      </div>
+    </div>
+    <dl class="dates">
+      <div>
+        <dt>First gift</dt>
+        <dd>{{ donor.firstGift | date : 'MMM d, y' }}</dd>
+      </div>
+      <div>
+        <dt>Last gift</dt>
+        <dd>{{ donor.lastGift | date : 'MMM d, y' }}</dd>
+      </div>
+    </dl>
+  </header>
+  <dl class="metrics">
+    <div>
+      <dt>
+        Lifetime Giving
+        <span
+          >{{ donor.giftCount | number }}
+          {{ donor.giftCount === 1 ? 'gift' : 'gifts' }}</span
+        >
+      </dt>
+      <dd>
+        {{ donor.totals.paid / 100 | currency
+        }}<small
+          >Net gift:
+          {{
+            (donor.totals.tithe + donor.totals.offering) / 100 | currency
+          }}</small
+        >
+      </dd>
+    </div>
+    <div>
+      <dt>
+        Total Tithing <span>{{ donor.tithePercent }}% share</span>
+      </dt>
+      <dd>
+        {{ donor.totals.tithe / 100 | currency
+        }}<small>General Fund contributions</small>
+      </dd>
+    </div>
+    <div>
+      <dt>
+        Total Offerings <span>{{ donor.offeringPercent }}% share</span>
+      </dt>
+      <dd>
+        {{ donor.totals.offering / 100 | currency
+        }}<small>{{
+          donor.topFund ? 'Top fund: ' + donor.topFund : 'No offerings'
+        }}</small>
+      </dd>
+    </div>
+    <div>
+      <dt>
+        Average Gift <span>{{ donor.coveredPercent }}% fee covered</span>
+      </dt>
+      <dd>
+        {{ donor.averageGift / 100 | currency
+        }}<small>{{ donor.totals.fee / 100 | currency }} fees covered</small>
+      </dd>
+    </div>
+  </dl>
+  <p *ngIf="donor.calculatedCount">
+    {{ donor.calculatedCount | number }}
+    {{ donor.calculatedCount === 1 ? 'gift has' : 'gifts have' }} calculated
+    totals. Historical fee coverage uses 2.2% + $0.30 when selected.
+  </p>
+  <section aria-labelledby="distribution">
+    <div class="legend">
+      <h2 id="distribution">Tithing vs. Offering Distribution</h2>
+      <span>Tithing ({{ donor.tithePercent }}%)</span>
+      <span>Offerings ({{ donor.offeringPercent }}%)</span>
+    </div>
+    <div
+      class="bar"
+      aria-hidden="true"
+      *ngIf="donor.totals.tithe + donor.totals.offering"
+    >
+      <div [style.width.%]="donor.tithePercent"></div>
+    </div>
+  </section>
+</ng-container>

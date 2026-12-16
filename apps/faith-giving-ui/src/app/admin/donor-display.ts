@@ -12,3 +12,8 @@ export function initials(name: string) {
     (Array.from(words[0])[0] || '') + (Array.from(last)[0] || '')
   ).toUpperCase();
 }
+
+// Bypass the page's smooth scrolling when switching views or restoring a row.
+export function restoreScroll(top: number) {
+  window.scrollTo({ top, left: 0, behavior: 'instant' as ScrollBehavior });
+}

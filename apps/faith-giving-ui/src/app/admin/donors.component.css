@@ -55,13 +55,46 @@ td:nth-child(8) a {
   padding: 8px 10px;
   text-decoration: none;
 }
-td a:hover {
+td:nth-child(8) a:hover {
   text-decoration: underline;
 }
 td a i {
   font-size: 13px;
 }
+@media (min-width: 1101px) and (max-width: 1300px) {
+  td,
+  th {
+    padding-inline: 7px;
+  }
+  td:first-child,
+  th:first-child {
+    padding-left: 14px;
+  }
+  td:last-child {
+    padding-right: 14px;
+  }
+  .person {
+    gap: 8px;
+  }
+  .avatar {
+    flex-basis: 34px;
+    height: 34px;
+  }
+  td:nth-child(2) {
+    font-size: 13px;
+  }
+  td:nth-child(8) a {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
 @media (min-width: 1101px) {
+  th {
+    overflow-wrap: normal;
+  }
+  td:first-child small {
+    white-space: nowrap;
+  }
   td:first-child {
     width: 20%;
   }
@@ -73,6 +106,9 @@ td a i {
   }
 }
 @media (max-width: 1100px) {
+  td:last-child:before {
+    display: none;
+  }
   td:last-child a {
     margin-left: auto;
   }
