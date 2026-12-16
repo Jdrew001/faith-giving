@@ -1,0 +1,138 @@
+<ng-container *ngIf="profileId === undefined">
+  <faith-giving-report-header
+    [directory]="true"
+    [donorCount]="data?.count"
+    [giftCount]="data?.giftCount"
+    [totals]="data?.totals"
+    [calculatedCount]="data?.calculatedCount"
+    [failed]="failed"
+  ></faith-giving-report-header>
+  <section aria-label="Donors directory">
+    <div class="toolbar">
+      <p>Select a donor to view their giving summary.</p>
+      <div class="searchbox">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input
+          id="directory-search"
+          #input
+          type="search"
+          autocomplete="off"
+          aria-label="Search donor, email, phone or fund"
+          placeholder="Search donor, email, phone or fund…"
+          maxlength="160"
+          [ngModel]="search"
+          (ngModelChange)="updateSearch($event)"
+        />
+        <button
+          *ngIf="search"
+          class="clear"
+          aria-label="Clear search"
+          (click)="updateSearch(''); input.focus()"
+        >
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <p class="status" *ngIf="!data && !failed" role="status">Loading donors…</p>
+    <div class="status" *ngIf="failed" role="alert">
+      We couldn’t load donors. <button (click)="load(page)">Try again</button>
+    </div>
+    <ng-container *ngIf="data as result">
+      <div *ngIf="!result.count" class="status" role="status">
+        {{
+          search.trim()
+            ? 'No donors match your search.'
+            : 'No donors have recorded gifts yet.'
+        }}
+        <button *ngIf="search.trim()" (click)="updateSearch(''); input.focus()">
+          Show all donors
+        </button>
+      </div>
+      <ng-container *ngIf="result.count">
+        <p class="visually-hidden" role="status">
+          {{ result.count }} {{ result.count === 1 ? 'donor' : 'donors' }}. Page
+          {{ page }}.
+        </p>
+        <table>
+          <caption class="visually-hidden">
+            Donors by most recent gift. Lifetime totals include covered fees.
+            Amounts are in US dollars.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Donor</th>
+              <th scope="col">Contact</th>
+              <th scope="col">Tier / Status</th>
+              <th scope="col">Gifts</th>
+              <th scope="col">Lifetime tithing</th>
+              <th scope="col">Lifetime offerings</th>
+              <th scope="col">Lifetime total</th>
+              <th scope="col"><span class="visually-hidden">Profile</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of result.rows" (click)="open($event, row.id)">
+              <td data-label="Donor">
+                <div class="person">
+                  <span class="avatar" aria-hidden="true">{{
+                    initials(row.donor)
+                  }}</span>
+                  <div>
+                    <strong>{{ row.donor }}</strong
+                    ><small
+                      >Last gift: {{ row.lastGift | date : 'MMM d, y' }}</small
+                    >
+                  </div>
+                </div>
+              </td>
+              <td data-label="Contact">
+                <div>
+                  {{ row.email || '—'
+                  }}<small>{{ displayPhone(row.phone) || '—' }}</small>
+                </div>
+              </td>
+              <td data-label="Status">
+                <span class="fund">{{ row.status }}</span>
+              </td>
+              <td data-label="Gifts">{{ row.giftCount | number }}</td>
+              <td data-label="Lifetime tithing">
+                {{ row.totals.tithe / 100 | currency }}
+              </td>
+              <td data-label="Lifetime offerings">
+                {{ row.totals.offering / 100 | currency }}
+              </td>
+              <td data-label="Lifetime total">
+                <div>
+                  <strong>{{ row.totals.paid / 100 | currency }}</strong
+                  ><small *ngIf="row.calculatedCount">Calculated</small>
+                </div>
+              </td>
+              <td>
+                <a
+                  [id]="'profile-' + row.id"
+                  [href]="'/give/admin/#/donors/' + row.id"
+                  (click)="remember(row.id)"
+                  [attr.aria-label]="'View profile for ' + row.donor"
+                  >View Profile
+                  <i class="pi pi-angle-right" aria-hidden="true"></i
+                ></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <nav aria-label="Donor pages" *ngIf="result.count > result.pageSize">
+          <button [disabled]="page === 1" (click)="load(page - 1)">
+            Previous
+          </button>
+          <span>Page {{ page }} of {{ pageCount }}</span>
+          <button
+            [disabled]="page * result.pageSize >= result.count"
+            (click)="load(page + 1)"
+          >
+            Next
+          </button>
+        </nav>
+      </ng-container>
+    </ng-container>
+  </section>
+</ng-container>

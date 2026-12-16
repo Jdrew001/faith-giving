@@ -1,49 +1,15 @@
-<div class="heading">
-  <div>
-    <h1>Donations &amp; Offerings</h1>
-    <p>
-      Review tithing, designated offerings and fee coverage across all recorded
-      gifts.
-    </p>
-  </div>
+<faith-giving-report-header
+  [totals]="data?.totals"
+  [giftCount]="data?.count"
+  [calculatedCount]="data?.calculatedCount"
+  [failed]="failed"
+>
   <button class="export" (click)="download()" [disabled]="!data || exporting">
     <i class="pi pi-download" aria-hidden="true"></i>
     {{ exporting ? 'Exporting…' : 'Export CSV' }}
   </button>
-</div>
+</faith-giving-report-header>
 <p class="notice" *ngIf="exportMessage" role="status">{{ exportMessage }}</p>
-<dl class="summaries" *ngIf="data as result">
-  <div>
-    <dt>
-      Total Donations
-      <span class="badge-count"
-        >{{ result.count | number }}
-        {{ result.count === 1 ? 'gift' : 'gifts' }}</span
-      >
-    </dt>
-    <dd>{{ result.totals.paid / 100 | currency }}</dd>
-  </div>
-  <div>
-    <dt>Total Tithing <span>General Fund</span></dt>
-    <dd>{{ result.totals.tithe / 100 | currency }}</dd>
-  </div>
-  <div>
-    <dt>Total Offerings <span>Designated</span></dt>
-    <dd>{{ result.totals.offering / 100 | currency }}</dd>
-  </div>
-  <div>
-    <dt>Fee Coverage Collected</dt>
-    <dd>{{ result.totals.fee / 100 | currency }}</dd>
-  </div>
-</dl>
-<div class="summaries" *ngIf="!data && !failed" aria-hidden="true">
-  <div *ngFor="let item of [1, 2, 3, 4]" class="placeholder-card"></div>
-</div>
-<p *ngIf="data?.calculatedCount" class="notice">
-  {{ data?.calculatedCount | number }}
-  {{ data?.calculatedCount === 1 ? 'gift has' : 'gifts have' }} calculated
-  totals. Historical fee coverage uses 2.2% + $0.30 when selected.
-</p>
 <section aria-label="Donation ledger">
   <div class="toolbar">
     <div role="group" aria-label="Gift type" class="filters">

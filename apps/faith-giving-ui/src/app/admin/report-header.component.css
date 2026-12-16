@@ -1,0 +1,164 @@
+.heading,
+.actions,
+dt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.heading {
+  margin-bottom: 26px;
+}
+h1 {
+  font-weight: 750;
+  font-size: clamp(27px, 3vw, 38px);
+  letter-spacing: -0.045em;
+  margin: 0 0 4px;
+}
+p {
+  margin: 0;
+  color: var(--muted);
+}
+.summaries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 22px;
+}
+.summaries > div {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.summaries > div {
+  padding: 24px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 118px;
+}
+dt {
+  color: #bcbcbc;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 6px;
+  min-height: 24px;
+  flex-wrap: wrap;
+}
+dt span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.badge-count {
+  background: #1c1c1c;
+  border: 1px solid #333;
+  border-radius: 16px;
+  padding: 2px 9px;
+  display: inline-block;
+}
+dd {
+  font-size: clamp(24px, 2.2vw, 32px);
+  letter-spacing: -0.05em;
+  font-weight: 700;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+.notice {
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+section {
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.actions {
+  flex-shrink: 0;
+  gap: 12px;
+}
+nav {
+  display: flex;
+  background: #191919;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  color: #bbb;
+  text-decoration: none;
+  font-size: 14px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+a[aria-current] {
+  background: #303030;
+  color: white;
+  font-weight: 700;
+}
+a:hover {
+  color: white;
+}
+a:focus-visible {
+  outline: 2px solid white;
+}
+a span {
+  background: #202020;
+  color: #ccc;
+  padding: 1px 6px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.scope {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+@media (max-width: 1100px) {
+  .summaries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .actions {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 720px) {
+  .summaries {
+    gap: 8px;
+  }
+  .summaries > div {
+    min-height: 100px;
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+  dt {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  dt span:not(.badge-count) {
+    display: none;
+  }
+  dd {
+    font-size: clamp(18px, 5vw, 24px);
+  }
+  .heading p {
+    font-size: 14px;
+  }
+  nav {
+    flex: 1;
+  }
+  a {
+    flex: 1;
+    padding: 9px;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}

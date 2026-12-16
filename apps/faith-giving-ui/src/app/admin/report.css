@@ -1,0 +1,251 @@
+:host {
+  display: block;
+  width: min(1280px, 92%);
+  margin: clamp(36px, 6vw, 86px) auto 64px;
+  font-variant-numeric: tabular-nums;
+  --line: #292929;
+  --muted: #aaa;
+  --panel: #131313;
+}
+
+.toolbar,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+p {
+  margin: 0;
+  color: var(--muted);
+}
+.notice {
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.fund {
+  border: 1px solid #333;
+  background: #1c1c1c;
+  border-radius: 16px;
+  padding: 2px 9px;
+  display: inline-block;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.toolbar {
+  padding: 20px 22px;
+}
+.filters,
+.searchbox {
+  display: flex;
+  align-items: center;
+  border-radius: 11px;
+  background: #191919;
+  border: 1px solid #303030;
+  padding: 4px;
+}
+button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1c1c1c;
+  color: #efefef;
+  padding: 10px 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+button:not(:disabled):hover {
+  background: #333;
+  color: white;
+}
+.filters button {
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--muted);
+  padding: 8px 16px;
+}
+.filters button[aria-pressed='true'] {
+  font-weight: 700;
+  background: #2c2c2c;
+  color: white;
+}
+.searchbox {
+  width: min(360px, 45%);
+  background: #232323;
+  padding: 0 14px;
+  gap: 12px;
+  color: var(--muted);
+}
+.searchbox input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  font-size: 14px;
+  padding: 12px 0;
+  border: 0;
+  color: white;
+}
+.searchbox:focus-within {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.searchbox input:focus-visible {
+  outline: none;
+}
+.searchbox input::placeholder {
+  color: #bababa;
+}
+.status {
+  color: #ccc;
+  padding: 54px 18px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+.status button {
+  margin: 8px;
+}
+table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  border-collapse: collapse;
+}
+td,
+th {
+  padding: 17px 12px;
+  border-top: 1px solid #242424;
+  overflow-wrap: anywhere;
+}
+td:first-child,
+th:first-child {
+  padding-left: 22px;
+}
+td:last-child,
+th:last-child {
+  padding-right: 22px;
+}
+th {
+  background: #191919;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #b4b4b4;
+}
+td {
+  color: #d4d4d4;
+}
+td:nth-child(2) {
+  max-width: 220px;
+}
+td:nth-child(4) {
+  max-width: 175px;
+}
+td:nth-child(n + 5),
+th:nth-child(n + 5) {
+  text-align: right;
+}
+td:nth-child(1),
+td:nth-child(3),
+td:nth-child(7) {
+  color: #b0b0b0;
+}
+td:first-child,
+td:nth-child(3) {
+  white-space: nowrap;
+}
+strong {
+  color: #fff;
+}
+small {
+  display: block;
+  color: #aaa;
+  font-size: 13px;
+}
+.fund {
+  font-size: 12px;
+}
+tbody tr:hover {
+  background: #191919;
+}
+nav {
+  padding: 16px 22px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  table,
+  tbody {
+    display: block;
+  }
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--line);
+    padding: 14px 20px;
+    gap: 10px 32px;
+  }
+  tbody tr td:nth-child(n) {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border: 0;
+    gap: 16px;
+    max-width: none;
+    text-align: right;
+    white-space: normal;
+    padding: 2px 0;
+  }
+  td:before {
+    content: attr(data-label);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 720px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .toolbar {
+    padding: 14px;
+    gap: 12px;
+  }
+  .searchbox {
+    width: 100%;
+  }
+  .filters button {
+    flex: 1;
+    padding: 9px 4px;
+  }
+  tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 18px;
+  }
+  nav {
+    padding: 10px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  nav button {
+    padding: 8px;
+  }
+}
+.searchbox input:placeholder-shown {
+  text-overflow: ellipsis;
+}

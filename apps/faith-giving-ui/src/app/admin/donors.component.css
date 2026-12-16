@@ -1,0 +1,94 @@
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.avatar {
+  border: 1px solid #303030;
+  background: #202020;
+  border-radius: 10px;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  font-weight: 700;
+}
+.toolbar p {
+  font-size: 14px;
+}
+.clear {
+  padding: 5px;
+  background: transparent;
+  border: none;
+  color: #ddd;
+}
+input::-webkit-search-cancel-button {
+  display: none;
+}
+tbody tr {
+  cursor: pointer;
+}
+td:first-child {
+  white-space: normal;
+}
+td:first-child small {
+  margin-top: 3px;
+}
+td:nth-child(3) {
+  color: #ddd;
+}
+td:nth-child(4),
+th:nth-child(4) {
+  text-align: center;
+}
+td:nth-child(8) a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: white;
+  background: #202020;
+  border: 1px solid #353535;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-decoration: none;
+}
+td a:hover {
+  text-decoration: underline;
+}
+td a i {
+  font-size: 13px;
+}
+@media (min-width: 1101px) {
+  td:first-child {
+    width: 20%;
+  }
+  td:nth-child(2) {
+    width: 18%;
+  }
+  td:nth-child(n + 5) {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 1100px) {
+  td:last-child a {
+    margin-left: auto;
+  }
+  .person {
+    min-width: 0;
+  }
+}
+@media (max-width: 720px) {
+  td:first-child:before {
+    display: none;
+  }
+  td:first-child .person {
+    text-align: left;
+  }
+  td:last-child a {
+    justify-content: center;
+    width: 100%;
+  }
+}

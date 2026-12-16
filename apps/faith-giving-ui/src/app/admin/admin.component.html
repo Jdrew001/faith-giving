@@ -20,11 +20,19 @@
     <p role="alert">Sign-out failed. Your session may still be active.</p>
     <button class="primary" (click)="signOut()">Retry sign-out</button>
   </section>
-  <faith-giving-ledger
-    *ngSwitchCase="'ledger'"
-    (authorized)="refreshExpiry()"
-    (expired)="expired()"
-  ></faith-giving-ledger>
+  <ng-container *ngSwitchCase="'ledger'">
+    <faith-giving-ledger
+      *ngIf="!directory"
+      (authorized)="refreshExpiry()"
+      (expired)="expired()"
+    ></faith-giving-ledger>
+    <faith-giving-donors
+      *ngIf="directory"
+      [profileId]="profileId"
+      (authorized)="refreshExpiry()"
+      (expired)="expired()"
+    ></faith-giving-donors>
+  </ng-container>
   <section *ngSwitchDefault>
     <span class="tag">Admin portal</span>
     <h1>Sign in to Faith Giving</h1>

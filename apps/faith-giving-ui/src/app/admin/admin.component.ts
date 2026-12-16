@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize, Observable, Subject, takeUntil } from 'rxjs';
 import { AdminApi } from './admin-api.service';
@@ -16,6 +16,18 @@ export class AdminComponent implements OnInit, OnDestroy {
     | 'code'
     | 'ledger'
     | 'logoutFailed' = 'checking';
+  directory = false;
+  profileId?: string;
+
+  @HostListener('window:hashchange')
+  readRoute() {
+    const hash = window.location.hash;
+    this.directory = hash === '#/donors' || hash.startsWith('#/donors/');
+    this.profileId = hash.startsWith('#/donors/')
+      ? hash.slice('#/donors/'.length)
+      : undefined;
+  }
+
   phone = '';
   code = '';
   busy = false;
@@ -28,6 +40,7 @@ export class AdminComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     document.title = 'Administration | Faith Giving';
+    this.readRoute();
     this.restore();
   }
 
