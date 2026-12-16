@@ -19,6 +19,9 @@ export class User {
     @Column()
     phonenumber: string;
 
+    @Column({ name: "can_access_ledger", default: false, select: false })
+    canAccessLedger?: boolean;
+
     @ManyToMany(() => Role, {
         cascade: true
     })

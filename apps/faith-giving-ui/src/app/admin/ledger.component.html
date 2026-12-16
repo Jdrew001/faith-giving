@@ -1,0 +1,144 @@
+<div class="heading">
+  <div>
+    <h1>Donations &amp; Offerings</h1>
+    <p>
+      Review tithing, designated offerings and fee coverage across all recorded
+      gifts.
+    </p>
+  </div>
+  <button class="export" (click)="download()" [disabled]="!data || exporting">
+    <i class="pi pi-download" aria-hidden="true"></i>
+    {{ exporting ? 'Exporting…' : 'Export CSV' }}
+  </button>
+</div>
+<p class="notice" *ngIf="exportMessage" role="status">{{ exportMessage }}</p>
+<dl class="summaries" *ngIf="data as result">
+  <div>
+    <dt>
+      Total Donations
+      <span class="badge-count"
+        >{{ result.count | number }}
+        {{ result.count === 1 ? 'gift' : 'gifts' }}</span
+      >
+    </dt>
+    <dd>{{ result.totals.paid / 100 | currency }}</dd>
+  </div>
+  <div>
+    <dt>Total Tithing <span>General Fund</span></dt>
+    <dd>{{ result.totals.tithe / 100 | currency }}</dd>
+  </div>
+  <div>
+    <dt>Total Offerings <span>Designated</span></dt>
+    <dd>{{ result.totals.offering / 100 | currency }}</dd>
+  </div>
+  <div>
+    <dt>Fee Coverage Collected</dt>
+    <dd>{{ result.totals.fee / 100 | currency }}</dd>
+  </div>
+</dl>
+<div class="summaries" *ngIf="!data && !failed" aria-hidden="true">
+  <div *ngFor="let item of [1, 2, 3, 4]" class="placeholder-card"></div>
+</div>
+<p *ngIf="data?.calculatedCount" class="notice">
+  {{ data?.calculatedCount | number }}
+  {{ data?.calculatedCount === 1 ? 'gift has' : 'gifts have' }} calculated
+  totals. Historical fee coverage uses 2.2% + $0.30 when selected.
+</p>
+<section aria-label="Donation ledger">
+  <div class="toolbar">
+    <div role="group" aria-label="Gift type" class="filters">
+      <button
+        *ngFor="let type of filters"
+        [attr.aria-pressed]="scope.type === type"
+        (click)="scope.type = type; load()"
+      >
+        {{ type | titlecase }}
+      </button>
+    </div>
+    <div class="searchbox">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        placeholder="Search donations…"
+        aria-label="Search donor, email, phone or fund"
+        maxlength="160"
+        [ngModel]="scope.search"
+        (ngModelChange)="scope.search = $event; load(1, 300)"
+      />
+    </div>
+  </div>
+  <p class="status" *ngIf="!failed && !data" role="status">
+    Loading donations…
+  </p>
+  <div class="status" *ngIf="failed" role="alert">
+    We couldn’t load donations. <button (click)="load(page)">Try again</button>
+  </div>
+  <ng-container *ngIf="data as result">
+    <div class="status" role="status" *ngIf="!result.rows.length">
+      {{
+        filtered
+          ? 'No donations match your search or filter.'
+          : 'No donations have been recorded yet.'
+      }}
+      <button *ngIf="filtered" (click)="clear()">Clear filters</button>
+    </div>
+    <ng-container *ngIf="result.rows.length">
+      <p class="visually-hidden" role="status">
+        {{ result.count }} gifts. Page {{ page }}.
+      </p>
+      <table>
+        <caption class="visually-hidden">
+          Donations sorted by most recent date. Amounts are in US dollars.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Donor name &amp; email</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Category / Fund</th>
+            <th scope="col">Tithing</th>
+            <th scope="col">Offering</th>
+            <th scope="col">Fee covered</th>
+            <th scope="col">Total paid</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let gift of result.rows">
+            <td data-label="Date">{{ gift.date | date : 'MMM d, y' }}</td>
+            <td data-label="Donor">
+              <div>
+                <strong>{{ gift.donor }}</strong
+                ><small>{{ gift.email }}</small>
+              </div>
+            </td>
+            <td data-label="Phone">{{ displayPhone(gift.phone) || '—' }}</td>
+            <td data-label="Category / Fund">
+              <span class="fund">{{ gift.funds }}</span>
+            </td>
+            <td data-label="Tithing">{{ gift.tithe / 100 | currency }}</td>
+            <td data-label="Offering">{{ gift.offering / 100 | currency }}</td>
+            <td data-label="Fee covered">{{ gift.fee / 100 | currency }}</td>
+            <td data-label="Total paid">
+              <div>
+                <strong>{{ gift.paid / 100 | currency }}</strong
+                ><small *ngIf="gift.calculated">Calculated</small>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <nav *ngIf="result.count > result.pageSize" aria-label="Donation pages">
+        <button [disabled]="page === 1" (click)="load(page - 1)">
+          Previous
+        </button>
+        <span>Page {{ page }} of {{ pageCount }}</span>
+        <button
+          [disabled]="page * result.pageSize >= result.count"
+          (click)="load(page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    </ng-container>
+  </ng-container>
+</section>

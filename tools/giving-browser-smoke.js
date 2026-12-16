@@ -348,6 +348,9 @@ async function givingSmoke(page) {
   state.projectReferenceError = true;
   state.projectReferences = [{ id: 20, label: 'Food Pantry' }, { id: 21, label: 'Playground' }];
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'Online Giving' }).waitFor();
+  assertSingleUrl(projectQuery);
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await signIn(donorA, projectQuery);
   await page.getByText('We couldn’t load the projects.').waitFor();
   state.projectReferenceError = false;

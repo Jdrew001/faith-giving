@@ -1,0 +1,131 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  color: #fafafa;
+  font-family: Arial, sans-serif;
+  line-height: 1.45;
+}
+header {
+  background: #101010;
+  border-bottom: 1px solid #272727;
+}
+nav,
+nav div,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+nav {
+  max-width: 1536px;
+  margin: auto;
+  padding: 18px 5%;
+  color: #bbb;
+  font-size: 14px;
+}
+nav a {
+  text-decoration: none;
+}
+nav a:hover,
+button:hover {
+  text-decoration: underline;
+  color: white;
+}
+nav span:before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px 1px 0;
+  border-radius: 50%;
+  background: #32d39e;
+}
+nav .brand {
+  color: white;
+  letter-spacing: 0.24em;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 12px;
+  padding: 8px 16px;
+  border-inline: 1px solid #ddd;
+}
+button {
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 8px 0;
+}
+i {
+  margin-right: 6px;
+}
+section,
+main > p {
+  margin: clamp(36px, 14vh, 180px) auto 0;
+  width: min(calc(100% - 32px), 440px);
+  background: #131313;
+  border: 1px solid #303030;
+  border-radius: 22px;
+  padding: clamp(20px, 5vw, 34px);
+}
+.tag {
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 30px;
+  background: #1d1d1d;
+  border: 1px solid #333;
+  color: #ccc;
+}
+h1 {
+  margin: 30px 0 8px;
+  font-size: 26px;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+p {
+  color: #bcbcbc;
+  margin: 0 0 24px;
+}
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+}
+input,
+.primary {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 9px;
+}
+input {
+  margin-top: 8px;
+  background: #242424;
+  color: white;
+  font-size: 16px;
+}
+.primary {
+  background: white;
+  color: #111;
+  font-weight: bold;
+}
+.feedback {
+  margin: 16px 0;
+  font-size: 14px;
+}
+.actions {
+  font-size: 14px;
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  nav div a,
+  nav span {
+    display: none;
+  }
+  nav {
+    padding: 12px 16px;
+  }
+}

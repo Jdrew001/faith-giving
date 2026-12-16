@@ -2,12 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { AppController } from './app.controller';
 import { AppService, AppVersionInfo } from './app.service';
-import { ReferenceService, UserService } from '@faith-giving/faith-giving.service';
+import { ReferenceService } from '@faith-giving/faith-giving.service';
 
 describe('AppController', () => {
   let app: TestingModule;
   let appController: AppController;
-  const admins = [{ id: 'admin-1' }];
   const references = [{ id: 'reference-1' }];
   const findForGiving = jest.fn().mockResolvedValue(references);
   const version: AppVersionInfo = {
@@ -30,12 +29,6 @@ describe('AppController', () => {
           },
         },
         {
-          provide: UserService,
-          useValue: {
-            findAdmins: jest.fn().mockResolvedValue(admins),
-          },
-        },
-        {
           provide: ReferenceService,
           useValue: {
             findForGiving,
@@ -47,8 +40,8 @@ describe('AppController', () => {
     appController = app.get<AppController>(AppController);
   });
 
-  it('returns admin data from the user service', async () => {
-    await expect(appController.getData()).resolves.toEqual(admins);
+  it('returns public status without disclosing administrator contacts', () => {
+    expect(appController.getData()).toEqual({ status: 'ok' });
   });
 
   it('returns reference data from the reference service', async () => {

@@ -1,3 +1,4 @@
+import { AdminModule } from './admin/admin.module';
 import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 
 import { AppController } from './app.controller';
@@ -16,6 +17,7 @@ import { AuthModule } from './auth/auth.module';
     GivingModule,
     IndividualModule,
     AuthModule,
+    AdminModule,
     ConfigModule.forRoot({
       envFilePath: '.env',
     }),

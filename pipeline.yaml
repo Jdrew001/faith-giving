@@ -101,7 +101,10 @@ web:
 
     - id: build_ui
       name: Build Faith Giving UI
-      run: npx nx build faith-giving-ui --configuration=production
+      run: |
+        set -eu
+        npx nx build faith-giving-ui --configuration=production
+        node tools/package-admin-entry.mjs
 
     - id: package_ui
       name: Package Faith Giving UI

@@ -1,95 +1,62 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
+import { Response } from 'express';
+import { GivingService } from '@faith-giving/faith-giving.service';
+import { PaymentDTO } from '@faith-giving/faith-giving.model';
 import { GivingController } from './giving.controller';
-import { GivingService } from './giving.service';
-import { PaymentDTO } from '../dto/giving/payment.dto';
 
 describe('GivingController', () => {
-  let controller: GivingController;
-  let givingService: GivingService;
-  let givingResult = {
-    data: [
-      {
-        email: 'dtatkison@gmail.com',
-        firstName: 'Drew',
-        lastName: 'Atkison',
-        phone: '9876543',
-        tithe: 1,
-        offerings: [],
-        feeCovered: true
-      }
-    ],
-    length: 1
+  const giving = {
+    submitPayment: jest
+      .fn()
+      .mockResolvedValue({
+        individual: { id: 'donor' },
+        paymentIntentId: 'private',
+      }),
+    calculateTotal: jest.fn().mockReturnValue('10.52'),
   };
-  let payment: PaymentDTO = {
-    paymentMethodId: '1234',
-    giveDetails: {
-      email: 'dtatkison@gmail.com',
-      firstName: 'Drew',
-      lastName: 'Atkison',
-      phone: '9876543',
-      tithe: 1,
-      offerings: [],
-      feeCovered: true
-    }
-  }
+  let controller: GivingController;
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    const module = await Test.createTestingModule({
       controllers: [GivingController],
-      providers: [
-        {
-          provide: GivingService,
-          useValue: {
-            getGivingInformationForUser: jest.fn().mockResolvedValue(givingResult),
-            submitPayment: jest.fn().mockResolvedValue({success: true, message: 'Payment submitted successfully'}),
-            calculateTotal: jest.fn().mockResolvedValue({success: true, data: '100'})
-          },
-        },
-      ]
-    }).compile();
-
-    controller = module.get<GivingController>(GivingController);
-    givingService = module.get<GivingService>(GivingService);
-
-    jest.spyOn(givingService, 'getGivingInformationForUser').mockImplementation(async (email: string) => {
-      return givingResult;
-    });
-
-    jest.spyOn(givingService, 'submitPayment').mockImplementation(async (body: PaymentDTO) => {
-      return;
+      providers: [{ provide: GivingService, useValue: giving }],
     })
+      .useMocker(() => ({
+        saveNewClientSession: jest.fn().mockResolvedValue({}),
+        mapEntityToDTO: jest.fn().mockReturnValue({}),
+        encrypt: jest.fn().mockReturnValue('encrypted'),
+      }))
+      .compile();
+    controller = module.get(GivingController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  it('sets only the donor cookie and keeps payment metadata private', async () => {
+    const res = {
+      cookie: jest.fn(),
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+    };
+    const payment = { paymentMethodId: 'pm_test' } as PaymentDTO;
+    await controller.submitPayment(payment, res as unknown as Response);
+    expect(giving.submitPayment).toHaveBeenCalledWith(payment);
+    expect(res.cookie).toHaveBeenCalledTimes(1);
+    expect(res.cookie).toHaveBeenCalledWith(
+      'client_data',
+      'encrypted',
+      expect.objectContaining({ httpOnly: true })
+    );
+    expect(res.json).toHaveBeenCalledWith({
+      success: true,
+      message: 'Giving submitted successfully',
+    });
   });
 
-  it('should call get giving information for user', async () => {
-    const email = 'dtatkison@gmail.com';
-    const result = await controller.getGivingInformationForUser(email);
-
-    expect(givingService.getGivingInformationForUser).toHaveBeenCalledWith(email);
-    expect(result.data.length).toBe(1);
-    expect(result.length).toBe(1);
-  });
-
-  it('should call submit payment', async () => {
-    const result = await controller.submitPayment(payment);
-
-    expect(givingService.submitPayment).toHaveBeenCalledWith(payment);
-    expect(result.message).toBe('Payment submitted successfully');
-    expect(result.success).toBe(true);
-  });
-
-  it('should call calculate total', async () => {
-    const mock = {
-      tithe: 10,
-      offerings: [],
-      feeCovered: true
-    }
-    const result = await controller.calculateTotal(mock);
-    
-    expect(givingService.calculateTotal).toHaveBeenCalledWith(mock);
-    expect(result.success).toBe(true);
+  it('returns the checkout total', () => {
+    const gift = { tithe: 10, offerings: [], feeCovered: true };
+    expect(controller.calculateTotal(gift)).toEqual({
+      success: true,
+      data: '10.52',
+    });
+    expect(giving.calculateTotal).toHaveBeenCalledWith(gift);
   });
 });

@@ -14,6 +14,15 @@ export class Giving {
     @Column()
     feeCovered: boolean;
 
+    @Column('bigint', { name: 'paid_cents', nullable: true, select: false })
+    paidCents?: number;
+
+    @Column('bigint', { name: 'covered_fee_cents', nullable: true, select: false })
+    coveredFeeCents?: number;
+
+    @Column('text', { name: 'payment_intent_id', nullable: true, select: false })
+    paymentIntentId?: string;
+
     @ManyToOne(() => Individual, (individual) => individual.givings, {
         cascade: true
     })
