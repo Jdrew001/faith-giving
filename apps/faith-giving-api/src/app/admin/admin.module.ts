@@ -1,3 +1,5 @@
+import { DonorsController } from './donors.controller';
+import { DonorsService } from './donors.service';
 import { LedgerController } from './ledger.controller';
 import { LedgerService } from './ledger.service';
 import { MiddlewareConsumer, Module } from '@nestjs/common';
@@ -8,8 +10,14 @@ import { AdminAuthController, AdminGuard } from './admin-auth.controller';
 
 @Module({
   imports: [ConfigModule],
-  providers: [LedgerService, AdminAuthService, AdminVerification, AdminGuard],
-  controllers: [AdminAuthController, LedgerController],
+  providers: [
+    DonorsService,
+    LedgerService,
+    AdminAuthService,
+    AdminVerification,
+    AdminGuard,
+  ],
+  controllers: [AdminAuthController, LedgerController, DonorsController],
 })
 export class AdminModule {
   configure(consumer: MiddlewareConsumer) {
@@ -18,6 +26,6 @@ export class AdminModule {
         res.set('Cache-Control', 'private, no-store');
         next();
       })
-      .forRoutes(AdminAuthController, LedgerController);
+      .forRoutes(AdminAuthController, LedgerController, DonorsController);
   }
 }

@@ -104,7 +104,14 @@ integration('Admin ledger on PostgreSQL', () => {
   }
 
   it('requires opt-in and Admin role, rechecks revocation, timeout and sign-out', async () => {
-    for (const path of ['donations', 'donations/export', 'auth/session']) {
+    for (const path of [
+      'donations',
+      'donations/export',
+      'auth/session',
+      'donors',
+      'donors/' + randomUUID(),
+      'donors/invalid',
+    ]) {
       const denied = await get(path, 'client_data=donor');
       expect(denied.status).toBe(401);
       expect(denied.headers.get('cache-control')).toContain('no-store');
@@ -120,6 +127,8 @@ integration('Admin ledger on PostgreSQL', () => {
     expect(provider.send).toHaveBeenCalledWith(phone);
     expect((await get('auth/session', cookie)).status).toBe(200);
     await sql('UPDATE "user" SET can_access_ledger=false');
+    expect((await get('donors', cookie)).status).toBe(401);
+    expect((await get('donors/' + randomUUID(), cookie)).status).toBe(401);
     expect((await get('donations/export', cookie)).status).toBe(401);
     await sql('UPDATE "user" SET can_access_ledger=true');
     expect((await get('donations', cookie)).status).toBe(401);
@@ -230,5 +239,163 @@ integration('Admin ledger on PostgreSQL', () => {
     expect(
       await (await get('donations/export?search=round', cookie)).text()
     ).toContain('2.50,0.00,0.35,2.85');
+  }, 20000);
+
+  it('reconciles the directory prototype, matches lifetime activity and isolates profiles', async () => {
+    await sql(
+      'TRUNCATE admin_attempt, individual, giving, offering, offering_type; UPDATE "user" SET can_access_ledger=true'
+    );
+    const cookie = await login();
+    async function read(path = '') {
+      const response = await get('donors' + path, cookie);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      return response.json();
+    }
+    const zero = { tithe: 0, offering: 0, paid: 0, fee: 0 };
+    expect(await read()).toMatchObject({ count: 0, rows: [], totals: zero });
+    const people = ['Marcus', 'Elena', 'David', 'Hannah', 'Caleb'].map(() =>
+      randomUUID()
+    );
+    const [marcus, elena, david, hannah, caleb] = people;
+    await sql(
+      `
+      INSERT INTO individual VALUES
+        ($1,'Marcus','Vance','marcus@example.test','+1 817-555-0142'),
+        ($2,'Elena','Rostova',NULL,NULL), ($3,'David','Jenkins','',''),
+        ($4,'Hannah','Okafor','',''), ($5,'Caleb','Morales','','');
+      `,
+      people
+    );
+    await sql(
+      `INSERT INTO offering_type VALUES (1,'Building Fund',false),(2,'Global Missions',true),(3,'Other',false)`
+    );
+    async function gift(
+      id: string,
+      date: string,
+      tithe: number,
+      fee: number | null,
+      funds: number[] = []
+    ) {
+      const total = tithe + funds.reduce((a, b) => a + b, 0);
+      const [row] = await sql(
+        `INSERT INTO giving ("individualId",created_at,tithe,"feeCovered",paid_cents,covered_fee_cents,payment_intent_id)
+        VALUES ($1,$2,$3,$4,$5,$6,'private') RETURNING id`,
+        [
+          id,
+          date,
+          tithe,
+          fee !== 0,
+          fee === null ? null : Math.round(total * 100) + fee,
+          fee,
+        ]
+      );
+      for (const [index, amount] of funds.entries())
+        if (amount)
+          await sql(
+            'INSERT INTO offering ("givingId",amount,type,other) VALUES ($1,$2,$3,$4)',
+            [row.id, amount, index + 1, index === 2 ? 'Pantry' : null]
+          );
+    }
+    await gift(marcus, '2026-12-15', 450, 1350, [150]);
+    await gift(marcus, '2026-12-08', 450, 1020);
+    await gift(marcus, '2026-11-17', 450, 1460, [0, 200]);
+    await gift(elena, '2026-12-14', 320, 734);
+    await gift(elena, '2026-12-10', 320, 954, [0, 0, 100]);
+    await gift(david, '2026-12-14', 800, 2340, [0, 100, 150]);
+    await gift(david, '2026-12-03', 800, 1790);
+    await gift(david, '2026-11-30', 800, 2450, [0, 0, 300]);
+    await gift(hannah, '2026-12-13', 200, 745, [0, 0, 125]);
+    await gift(hannah, '2026-11-30', 200, 0);
+    await gift(caleb, '2026-12-12', 0, 0, [0, 0, 175]);
+    await gift(null, '2026-12-20', 999, 0);
+    const all = await read();
+    expect(all).toMatchObject({
+      count: 5,
+      giftCount: 11,
+      totals: { tithe: 479000, offering: 130000, fee: 12843, paid: 621843 },
+    });
+    expect(all.rows.map((r) => r.status)).toEqual([
+      ...Array(4).fill('Recurring Tither'),
+      'First-Time Donor',
+    ]);
+    expect(all.rows[0].id).toBe(marcus);
+    expect(JSON.stringify(all)).not.toMatch(
+      /private|historical|Pantry|titheCount/
+    );
+    for (const term of [
+      'maRCus VANce',
+      '@example.test',
+      '(817) 555',
+      'BUILDING fund',
+    ]) {
+      const page = await read('?search=' + encodeURIComponent(term));
+      expect(page).toMatchObject({
+        count: 1,
+        giftCount: 3,
+        totals: all.rows[0].totals,
+        rows: [all.rows[0]],
+      });
+    }
+    expect((await read('?search=pantry')).count).toBe(4);
+    expect((await read('?search=missions')).count).toBe(2);
+    expect(await read('?search=%25')).toMatchObject({ count: 0, totals: zero });
+    const profile = await read('/' + marcus);
+    expect(profile).toMatchObject({
+      ...all.rows[0],
+      firstGift: '2026-11-17',
+      lastGift: '2026-12-15',
+      topFund: 'Global Missions',
+      averageGift: 57943,
+      coveredPercent: 100,
+      tithePercent: 79,
+      offeringPercent: 21,
+      totals: { paid: 173830, tithe: 135000, offering: 35000, fee: 3830 },
+    });
+    expect(await read('/' + caleb)).toMatchObject({
+      tithePercent: 0,
+      offeringPercent: 100,
+      coveredPercent: 0,
+    });
+    const duplicate = randomUUID();
+    await sql("INSERT INTO individual VALUES ($1,'Marcus','Vance',NULL,NULL)", [
+      duplicate,
+    ]);
+    expect((await get('donors/' + duplicate, cookie)).status).toBe(404);
+    await gift(duplicate, '2026-10-01', 2.5, null);
+    await gift(duplicate, '2026-10-02', 0, 0, [0, 0, 15]);
+    expect((await read('?search=marcus')).count).toBe(2);
+    expect(await read('/' + duplicate)).toMatchObject({
+      email: '',
+      phone: '',
+      calculatedCount: 1,
+      status: 'Repeat Donor',
+      totals: { paid: 1785, fee: 35 },
+    });
+    expect(await read('/' + marcus)).toEqual(profile);
+    await sql('DELETE FROM individual WHERE id=$1', [marcus]);
+    for (const key of [marcus, 'invalid', randomUUID()])
+      expect((await get('donors/' + key, cookie)).status).toBe(404);
+    for (const query of [
+      'page=0',
+      'search=a&search=b',
+      'search=' + 'a'.repeat(161),
+    ])
+      expect((await get('donors?' + query, cookie)).status).toBe(400);
+    await sql(`WITH people AS (INSERT INTO individual SELECT gen_random_uuid(),'Batch','Donor',NULL,NULL FROM generate_series(1,101) RETURNING id)
+      INSERT INTO giving ("individualId",tithe,"feeCovered") SELECT id,1,false FROM people CROSS JOIN generate_series(1,50)`);
+    const pages = [];
+    for (const n of [1, 2, 3])
+      pages.push(await read('?search=batch&page=' + n));
+    expect(pages.map((p) => p.rows.length)).toEqual([50, 50, 1]);
+    expect(new Set(pages.flatMap((p) => p.rows.map((r) => r.id))).size).toBe(
+      101
+    );
+    expect(pages[2]).toMatchObject({
+      count: 101,
+      giftCount: 5050,
+      calculatedCount: 5050,
+      totals: { paid: 505000 },
+    });
   }, 20000);
 });
