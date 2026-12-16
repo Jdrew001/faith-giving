@@ -1,4 +1,8 @@
-import { Utils } from '@faith-giving/faith-giving.service'
+export function formatGivingDate(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return [month, day, date.getFullYear()].join('/');
+}
 
 export interface EmailTemplate {
     from: EmailJSON;
@@ -126,7 +130,7 @@ export class GivingReportDto {
       this.offerings = offerings;
       this.feeCovered = feeCovered;
       this.total = total;
-      this.date = Utils.formatDate(new Date());
+      this.date = formatGivingDate(new Date());
   }
 }
 
@@ -153,6 +157,6 @@ export class GivingReceipt {
       this.offerings = offerings;
       this.feeCovered = feeCovered;
       this.total = total;
-      this.date = Utils.formatDate(new Date());
+      this.date = formatGivingDate(new Date());
   }
 }

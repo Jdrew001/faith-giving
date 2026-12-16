@@ -13,3 +13,5 @@ export * from './lib/entities/client-session';
 export * from './lib/dto/client-session.dto';
 export * from './lib/dto/individual.dto';
 export * from './lib/entities/otp-code';
+
+export * from './ledger';

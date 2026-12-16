@@ -18,7 +18,9 @@ describe('GivingService', () => {
   const stripe = {
     getOrCreateCustomer: jest.fn().mockResolvedValue(individual.stripeCustomerId),
     getPaymentMethodCustomerId: jest.fn().mockResolvedValue(individual.stripeCustomerId),
-    submitPayment: jest.fn().mockResolvedValue({ status: 'succeeded' }),
+    submitPayment: jest.fn().mockImplementation(async (_payment, total) => ({
+      status: 'succeeded', id: 'pi_test', amount_received: Math.round(total * 100),
+    })),
   };
   const save = jest.fn();
   const sendEmailToTemplate = jest.fn();
@@ -73,7 +75,7 @@ describe('GivingService', () => {
 
     expect(stripe.submitPayment).toHaveBeenCalledWith(payment, 36.07, 'cus_test', savePaymentMethod);
     expect(save).toHaveBeenCalledWith(expect.objectContaining({
-      tithe: 0,
+      tithe: 0, paidCents: 3607, coveredFeeCents: 107, paymentIntentId: 'pi_test',
       offerings: [expect.objectContaining({ type: 10, amount: 25 }), expect.objectContaining({ type: 11, amount: 10 })],
     }));
     await new Promise(resolve => setImmediate(resolve));

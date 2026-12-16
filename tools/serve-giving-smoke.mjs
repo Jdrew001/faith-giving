@@ -23,7 +23,7 @@ const server = createServer(async (request, response) => {
     return;
   }
   try {
-    const path = extname(file) ? file : resolve(root, 'index.html');
+    const path = extname(file) ? file : resolve(root, file === resolve(root, 'admin') ? 'admin/index.html' : 'index.html');
     const body = await readFile(path);
     response.writeHead(200, {
       'Content-Type': contentTypes[extname(path)] ?? 'application/octet-stream',

@@ -7,12 +7,19 @@ describe('IndividualController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [IndividualController],
-    }).compile();
+    })
+      .useMocker(() => ({}))
+      .compile();
 
     controller = module.get<IndividualController>(IndividualController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  it('does not accept a ledger session as a donor session', async () => {
+    const request = {
+      cookies: { faith_admin: 'admin' },
+    } as unknown as import('express').Request;
+    await expect(
+      controller.fetchIndividualWithSession(request)
+    ).resolves.toMatchObject({ success: false });
   });
 });

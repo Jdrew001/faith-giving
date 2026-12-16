@@ -1,6 +1,13 @@
-import { platformBrowserDynamic } from "@angular/platform-browser-dynamic";
-import { AppModule } from "./app/app.module";
+import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
+import { AppModule } from './app/app.module';
 
-platformBrowserDynamic()
-  .bootstrapModule(AppModule)
-  .catch((err) => console.error(err));//
+async function start() {
+  const platform = platformBrowserDynamic();
+  if (/^\/give\/admin\/?$/.test(window.location.pathname)) {
+    const { AdminModule } = await import('./app/admin/admin.module');
+    return platform.bootstrapModule(AdminModule);
+  }
+  return platform.bootstrapModule(AppModule);
+}
+
+start().catch((err) => console.error(err));

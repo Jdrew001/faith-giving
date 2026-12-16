@@ -77,6 +77,13 @@ export class GivingService {
       }
 
       if (payment.status != 'succeeded') return null;
+      const giftCents = givingEntity.offerings.reduce(
+        (sum, item) => sum + Math.round(item.amount * 100),
+        Math.round(givingEntity.tithe * 100)
+      );
+      givingEntity.paymentIntentId = payment.id;
+      givingEntity.paidCents = payment.amount_received;
+      givingEntity.coveredFeeCents = payment.amount_received - giftCents;
       Logger.log('Begin transaction of giving information');
       let uploadResult = await this.saveGivingInformation(givingEntity);
 

@@ -1,0 +1,88 @@
+<header>
+  <nav aria-label="Faith Giving">
+    <a class="brand" href="/give/">Faith Giving</a>
+    <div *ngIf="state === 'ledger'">
+      <a href="/give/">Giving form</a>
+      <span>Admin</span>
+      <button (click)="signOut()">
+        <i class="pi pi-sign-out" aria-hidden="true"></i> Sign out
+      </button>
+    </div>
+  </nav>
+</header>
+<main [ngSwitch]="state">
+  <p *ngSwitchCase="'checking'" role="status">Checking session…</p>
+  <section *ngSwitchCase="'unavailable'">
+    <p role="alert">We couldn’t check your session.</p>
+    <button class="primary" (click)="restore()">Try again</button>
+  </section>
+  <section *ngSwitchCase="'logoutFailed'">
+    <p role="alert">Sign-out failed. Your session may still be active.</p>
+    <button class="primary" (click)="signOut()">Retry sign-out</button>
+  </section>
+  <faith-giving-ledger
+    *ngSwitchCase="'ledger'"
+    (authorized)="refreshExpiry()"
+    (expired)="expired()"
+  ></faith-giving-ledger>
+  <section *ngSwitchDefault>
+    <span class="tag">Admin portal</span>
+    <h1>Sign in to Faith Giving</h1>
+    <p>
+      {{
+        state === 'code'
+          ? 'Enter the six-digit code for ' + phone + '.'
+          : 'Use your administrator phone number to review church donations.'
+      }}
+    </p>
+    <form (ngSubmit)="state === 'phone' ? request() : verify()">
+      <label [hidden]="state !== 'phone'"
+        >Phone number
+        <input
+          name="phone"
+          autocomplete="tel"
+          type="tel"
+          [(ngModel)]="phone"
+          maxlength="24"
+          [disabled]="busy || state !== 'phone'"
+        />
+      </label>
+      <label *ngIf="state === 'code'"
+        >Verification code
+        <input
+          name="code"
+          autocomplete="one-time-code"
+          inputmode="numeric"
+          [(ngModel)]="code"
+          maxlength="6"
+          [disabled]="busy"
+        />
+      </label>
+      <p class="feedback" role="status">{{ message }}</p>
+      <button
+        class="primary"
+        type="submit"
+        [disabled]="
+          busy ||
+          (state === 'phone' ? phone.trim().length < 10 : code.length !== 6)
+        "
+      >
+        {{
+          busy
+            ? 'Please wait…'
+            : state === 'phone'
+            ? 'Send code'
+            : 'Sign in as admin'
+        }}
+      </button>
+      <div *ngIf="state === 'code'" class="actions">
+        <button type="button" [disabled]="busy" (click)="changePhone()">
+          Change number
+        </button>
+        <button type="button" [disabled]="busy" (click)="request()">
+          Resend code
+        </button>
+      </div>
+    </form>
+  </section>
+</main>

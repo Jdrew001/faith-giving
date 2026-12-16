@@ -24,6 +24,11 @@ The API still supports the older `TWILIO_ACCOUNTSID`, `TWILIO_AUTH`, and
 
 Donation receipts are email-only; the app does not send non-OTP texts.
 
+## Donation ledger
+
+See [administrator setup and validation](docs/donation-ledger.md) for the
+read-only dashboard at `/give/admin/`, independent verification and access grants.
+
 ## Remote caching
 
 Run `npx nx connect-to-nx-cloud` to enable [remote caching](https://nx.app) and make CI faster.
